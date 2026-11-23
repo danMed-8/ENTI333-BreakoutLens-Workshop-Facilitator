@@ -95,6 +95,17 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/curveball-suggestion:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: suggestCurveball
+      responses:
+        "200":
+          description: Workshop with a saved, unbroadcast curveball suggestion
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
   /workshops/{code}/synthesis:
     parameters:
       - {name: code, in: path, required: true, schema: {type: string}}
@@ -196,6 +207,19 @@ components:
       properties:
         content: {type: string}
         createdAt: {type: string}
+    CurveballSuggestion:
+      type: object
+      required: [content, rationale, evidence, rooms, source, generatedAt, stage, submissionCount, curveballCount]
+      properties:
+        content: {type: string, minLength: 1, maxLength: 2000}
+        rationale: {type: string}
+        evidence: {type: array, items: {type: string}}
+        rooms: {type: array, items: {type: string}}
+        source: {type: string}
+        generatedAt: {type: string}
+        stage: {type: integer}
+        submissionCount: {type: integer}
+        curveballCount: {type: integer}
     Workshop:
       type: object
       required: [id, code, title, topic, persona, stages, currentStage, rooms, curveballs, createdAt, updatedAt]
@@ -210,6 +234,7 @@ components:
         rooms: {type: array, items: {$ref: "#/components/schemas/Room"}}
         curveballs: {type: array, items: {$ref: "#/components/schemas/Curveball"}}
         synthesis: {$ref: "#/components/schemas/Synthesis"}
+        curveballSuggestion: {$ref: "#/components/schemas/CurveballSuggestion"}
         createdAt: {type: string}
         updatedAt: {type: string}
     HealthStatus:

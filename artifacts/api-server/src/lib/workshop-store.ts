@@ -8,6 +8,7 @@ export type Workshop = z.infer<typeof GetWorkshopResponse>;
 export type Room = Workshop["rooms"][number];
 export type Synthesis = NonNullable<Workshop["synthesis"]>;
 export type Note = Room["notes"][number];
+export type CurveballSuggestion = NonNullable<Workshop["curveballSuggestion"]>;
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }

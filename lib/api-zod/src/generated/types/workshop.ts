@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Curveball } from './curveball';
+import type { CurveballSuggestion } from './curveballSuggestion';
 import type { Room } from './room';
 import type { Synthesis } from './synthesis';
 
@@ -20,6 +21,7 @@ export interface Workshop {
   rooms: Room[];
   curveballs: Curveball[];
   synthesis?: Synthesis;
+  curveballSuggestion?: CurveballSuggestion;
   createdAt: string;
   updatedAt: string;
 }

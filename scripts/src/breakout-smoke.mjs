@@ -19,6 +19,7 @@ assert.equal(workshop.rooms.length,2);
 assert.equal(workshop.code.length,6);
 const path=`/workshops/${workshop.code}`;
 await request(`${path}/rooms/1/facilitate`,"POST",undefined,400);
+await request(`${path}/curveball-suggestion`,"POST",undefined,400);
 await request(`${path}/rooms/1/submissions`,"POST",{content:"  "},400);
 await request(`${path}/rooms/1/submissions`,"POST",{
   content:"Offer free shared workspace and interview students to validate demand before a pilot.",
@@ -33,6 +34,16 @@ const note=facilitated.rooms[0].notes.at(-1);
 assert.equal(note.questions.length,2);
 assert.ok(note.summary.length);
 assert.ok(["ai","deterministic"].includes(note.source));
+const suggested=await request(`${path}/curveball-suggestion`,"POST");
+assert.ok(suggested.curveballSuggestion.content.length);
+assert.ok(suggested.curveballSuggestion.rationale.length);
+assert.ok(suggested.curveballSuggestion.evidence.length);
+assert.equal(suggested.curveballs.length,0,"Generating a draft must not broadcast it");
+assert.deepEqual((await request(path)).curveballSuggestion,suggested.curveballSuggestion);
+const edited=`${suggested.curveballSuggestion.content} Name one next step.`;
+const broadcast=await request(path,"PATCH",{curveball:edited});
+assert.equal(broadcast.curveballs.at(-1).content,edited);
+assert.equal(broadcast.curveballSuggestion,undefined);
 const report=await request(`${path}/synthesis`,"POST");
 assert.ok(Array.isArray(report.themes));
 assert.ok(Array.isArray(report.tensions));

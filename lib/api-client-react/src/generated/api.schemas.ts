@@ -104,6 +104,22 @@ export interface Curveball {
   createdAt: string;
 }
 
+export interface CurveballSuggestion {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  content: string;
+  rationale: string;
+  evidence: string[];
+  rooms: string[];
+  source: string;
+  generatedAt: string;
+  stage: number;
+  submissionCount: number;
+  curveballCount: number;
+}
+
 export interface Workshop {
   id: string;
   code: string;
@@ -115,6 +131,7 @@ export interface Workshop {
   rooms: Room[];
   curveballs: Curveball[];
   synthesis?: Synthesis;
+  curveballSuggestion?: CurveballSuggestion;
   createdAt: string;
   updatedAt: string;
 }

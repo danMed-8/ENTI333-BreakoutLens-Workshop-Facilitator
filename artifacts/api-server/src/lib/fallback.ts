@@ -1,4 +1,4 @@
-import type { Workshop, Room, Note, Synthesis } from "./workshop-store";
+import type { Workshop, Room, Note, Synthesis, CurveballSuggestion } from "./workshop-store";
 import { now } from "./workshop-store";
 
 const topics = [
@@ -12,6 +12,35 @@ const topics = [
   {title:"Safety & safeguarding", re:/safety|safe |safeguard|harass|security|emergency/i, why:"Unexamined safety risks can disproportionately affect vulnerable users and block adoption."},
 ];
 const excerpt = (s:string, n=170) => s.length > n ? `${s.slice(0,n)}…` : s;
+export function fallbackCurveball(w:Workshop):CurveballSuggestion {
+  const analysis=fallbackSynthesis(w);
+  const previous=w.curveballs.map(c=>c.content).join(" ").toLowerCase();
+  const gap=analysis.gaps.find(g=>!previous.includes(g.title.toLowerCase()));
+  const tension=analysis.tensions.find(t=>!t.title.startsWith("No explicit")&&!previous.includes(t.title.toLowerCase()));
+  const focus=gap??tension;
+  const scenarios:Record<string,string>={
+    "Affordability & funding":"For this hypothetical challenge, students cannot pay any new fees and no new university funding is available. Redesign your proposal and identify what you would stop doing.",
+    "Accessibility & inclusion":"For this hypothetical challenge, a student accessibility panel finds that your preferred proposal excludes people with mobility, sensory, or financial barriers. Redesign it for an affected student and explain how you will validate access.",
+    "Privacy & consent":"For this hypothetical challenge, participants decline to share any identifying information. How would your proposal still work, and what information can you avoid collecting?",
+    "Measuring success":"For this hypothetical challenge, the university will continue your proposal only if a six-week pilot shows measurable benefit. Define a baseline, one success measure, and a stopping rule.",
+    "Ownership & maintenance":"For this hypothetical challenge, the student team hands over the project at semester's end. Name a long-term owner and redesign delivery so it does not depend on the original team.",
+    "Evidence & validation":"For this hypothetical challenge, interviews contradict your strongest assumption. Identify what evidence would invalidate your proposal and design the smallest test before committing resources.",
+    "Environmental impact":"For this hypothetical challenge, a lifecycle review suggests your proposal shifts environmental costs elsewhere. Identify those costs and revise the proposal to avoid that trade-off.",
+    "Safety & safeguarding":"For this hypothetical challenge, an affected student raises a credible safety concern. Identify a plausible harm and change the proposal to prevent it before launch.",
+    "Missing room perspectives":"Pause before deciding: a room has not submitted any ideas. Ask it for a counterproposal, then show what would change in your own recommendation.",
+  };
+  const active=w.rooms.filter(r=>r.submissions.length);
+  const evidence=active.slice(0,3).map(r=>`${r.name}: “${excerpt(r.submissions.at(-1)!.content,150)}”`);
+  const challenge=focus
+    ? scenarios[focus.title]??`For this hypothetical challenge, the university can support only one approach to “${focus.title}”. Compare the alternatives using a shared criterion, identify who loses out, and propose a test that could change your recommendation.`
+    : `For this hypothetical challenge, the strongest assumption behind “${excerpt(active[0]!.submissions[0]!.content,140)}” turns out to be false. Each room must name that assumption, offer a different approach, and specify evidence that would justify keeping it.`;
+  return {
+    content:focus?`${focus.title}: ${challenge}`:challenge,
+    rationale:focus?`${focus.description} ${focus.whyItMatters}`:"The keyword-based review found no new uncovered angle. This challenge tests the evidence behind the submitted proposals rather than asserting an additional gap.",
+    evidence,rooms:active.map(r=>r.name),source:"deterministic",generatedAt:now(),
+    stage:w.currentStage,submissionCount:w.rooms.reduce((n,r)=>n+r.submissions.length,0),curveballCount:w.curveballs.length,
+  };
+}
 export function fallbackNote(w:Workshop, room:Room):Note {
   const ideas = room.submissions.filter(s => s.stage === w.currentStage);
   const text = ideas.map(s=>s.content).join(" ");

@@ -8,6 +8,10 @@
 import * as zod from 'zod';
 
 
+export const listWorkshopsResponseCurveballSuggestionContentMax = 2000;
+
+
+
 export const ListWorkshopsResponseItem = zod.object({
   "id": zod.string(),
   "code": zod.string(),
@@ -65,6 +69,17 @@ export const ListWorkshopsResponseItem = zod.object({
   "generatedAt": zod.string(),
   "submissionCount": zod.int()
 }).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(listWorkshopsResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -93,6 +108,10 @@ export const CreateWorkshopBody = zod.object({
   "roomCount": zod.int().min(createWorkshopBodyRoomCountMin).max(createWorkshopBodyRoomCountMax),
   "stages": zod.array(zod.string().min(1).max(createWorkshopBodyStagesItemMax)).min(1).max(createWorkshopBodyStagesMax)
 })
+
+export const createWorkshopResponseCurveballSuggestionContentMax = 2000;
+
+
 
 export const CreateWorkshopResponse = zod.object({
   "id": zod.string(),
@@ -151,9 +170,24 @@ export const CreateWorkshopResponse = zod.object({
   "generatedAt": zod.string(),
   "submissionCount": zod.int()
 }).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(createWorkshopResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
+
+
+export const loadSampleWorkshopResponseCurveballSuggestionContentMax = 2000;
+
 
 
 export const LoadSampleWorkshopResponse = zod.object({
@@ -213,6 +247,17 @@ export const LoadSampleWorkshopResponse = zod.object({
   "generatedAt": zod.string(),
   "submissionCount": zod.int()
 }).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(loadSampleWorkshopResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -221,6 +266,10 @@ export const LoadSampleWorkshopResponse = zod.object({
 export const GetWorkshopParams = zod.object({
   "code": zod.coerce.string()
 })
+
+export const getWorkshopResponseCurveballSuggestionContentMax = 2000;
+
+
 
 export const GetWorkshopResponse = zod.object({
   "id": zod.string(),
@@ -279,6 +328,17 @@ export const GetWorkshopResponse = zod.object({
   "generatedAt": zod.string(),
   "submissionCount": zod.int()
 }).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(getWorkshopResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -296,6 +356,10 @@ export const UpdateWorkshopBody = zod.object({
   "advanceStage": zod.boolean().optional(),
   "curveball": zod.string().min(1).max(updateWorkshopBodyCurveballMax).optional()
 })
+
+export const updateWorkshopResponseCurveballSuggestionContentMax = 2000;
+
+
 
 export const UpdateWorkshopResponse = zod.object({
   "id": zod.string(),
@@ -354,6 +418,17 @@ export const UpdateWorkshopResponse = zod.object({
   "generatedAt": zod.string(),
   "submissionCount": zod.int()
 }).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(updateWorkshopResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -377,6 +452,10 @@ export const SubmitIdeaBody = zod.object({
   "contributor": zod.string().max(submitIdeaBodyContributorMax).optional(),
   "participantId": zod.string().max(submitIdeaBodyParticipantIdMax).optional()
 })
+
+export const submitIdeaResponseCurveballSuggestionContentMax = 2000;
+
+
 
 export const SubmitIdeaResponse = zod.object({
   "id": zod.string(),
@@ -435,6 +514,17 @@ export const SubmitIdeaResponse = zod.object({
   "generatedAt": zod.string(),
   "submissionCount": zod.int()
 }).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(submitIdeaResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -444,6 +534,10 @@ export const FacilitateRoomParams = zod.object({
   "code": zod.coerce.string(),
   "roomId": zod.coerce.string()
 })
+
+export const facilitateRoomResponseCurveballSuggestionContentMax = 2000;
+
+
 
 export const FacilitateRoomResponse = zod.object({
   "id": zod.string(),
@@ -501,6 +595,98 @@ export const FacilitateRoomResponse = zod.object({
   "source": zod.string(),
   "generatedAt": zod.string(),
   "submissionCount": zod.int()
+}).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(facilitateRoomResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SuggestCurveballParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const suggestCurveballResponseCurveballSuggestionContentMax = 2000;
+
+
+
+export const SuggestCurveballResponse = zod.object({
+  "id": zod.string(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "topic": zod.string(),
+  "persona": zod.string(),
+  "stages": zod.array(zod.string()),
+  "currentStage": zod.int(),
+  "rooms": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "submissions": zod.array(zod.object({
+  "id": zod.string(),
+  "content": zod.string(),
+  "contributor": zod.string(),
+  "participantId": zod.string(),
+  "stage": zod.int(),
+  "createdAt": zod.string()
+})),
+  "notes": zod.array(zod.object({
+  "summary": zod.string(),
+  "coaching": zod.string(),
+  "questions": zod.array(zod.string()),
+  "keyPoints": zod.array(zod.string()),
+  "stage": zod.int(),
+  "source": zod.string(),
+  "createdAt": zod.string()
+}))
+})),
+  "curveballs": zod.array(zod.object({
+  "content": zod.string(),
+  "createdAt": zod.string()
+})),
+  "synthesis": zod.object({
+  "themes": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "tensions": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "gaps": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "debriefPrompts": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "submissionCount": zod.int()
+}).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(suggestCurveballResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
 }).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()

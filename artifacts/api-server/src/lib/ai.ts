@@ -1,9 +1,9 @@
 import OpenAI from "openai";
 import { z } from "zod/v4";
 import { logger } from "./logger";
-import type { Workshop, Room, Note, Synthesis } from "./workshop-store";
+import type { Workshop, Room, Note, Synthesis, CurveballSuggestion } from "./workshop-store";
 import { now } from "./workshop-store";
-import { fallbackNote, fallbackSynthesis } from "./fallback";
+import { fallbackNote, fallbackSynthesis, fallbackCurveball } from "./fallback";
 
 // Lazy construction keeps the explicitly requested no-key fallback usable.
 function client() {
@@ -14,6 +14,25 @@ function client() {
 const noteSchema=z.object({summary:z.string().min(1),coaching:z.string().min(1),questions:z.array(z.string().min(1)).length(2),keyPoints:z.array(z.string()).min(1).max(6)});
 const insight=z.object({title:z.string(),description:z.string(),rooms:z.array(z.string()),whyItMatters:z.string()});
 const synthesisSchema=z.object({themes:z.array(insight),tensions:z.array(insight),gaps:z.array(insight),debriefPrompts:z.array(z.string()).min(3).max(4)});
+const curveballSchema=z.object({
+  content:z.string().min(1).max(2000),rationale:z.string().min(1),
+  evidence:z.array(z.string().min(1)).min(1).max(4),rooms:z.array(z.string()).min(1),
+});
+export async function suggestCurveball(w:Workshop):Promise<CurveballSuggestion>{
+  try {
+    const result=await ask('Read every room together, including submissions and room notes, to identify an overlooked stakeholder, unsupported shared assumption, or tension. Generate ONE targeted curveball for the CURRENT stage and expert persona, not a generic random constraint. Return {content:string (a concise actionable hypothetical challenge for all rooms),rationale:string (specific observed gap/assumption/tension and why it matters),evidence:string[] (1-4 accurate short quotes or observations labeled with room names),rooms:string[] (exact existing room names supplying the evidence)}. Explicitly frame imagined events as hypothetical, never facts. Distinguish actual submissions from AI-generated questions/coaching; a question raised in notes is not evidence the participants addressed it. Acknowledge empty rooms and limited evidence; do not assert a verified absence from keyword checks. Do not repeat previous curveballs. Do not broadcast anything; this is a facilitator-review draft.',{
+      topic:w.topic,persona:w.persona,stage:w.stages[w.currentStage],rooms:w.rooms,
+      priorCurveballs:w.curveballs,currentSynthesis:w.synthesis,
+    });
+    if(result) {
+      const suggestion=curveballSchema.parse(result);
+      if(suggestion.rooms.some(name=>!w.rooms.some(r=>r.name===name))) throw new Error("Unknown evidence room");
+      return {...suggestion,source:"ai",generatedAt:now(),stage:w.currentStage,
+        submissionCount:w.rooms.reduce((n,r)=>n+r.submissions.length,0),curveballCount:w.curveballs.length};
+    }
+  }catch{logger.warn("AI curveball generation unavailable; using labeled deterministic cross-room analysis");}
+  return fallbackCurveball(w);
+}
 async function ask(instruction:string,data:unknown) {
   const ai=client(); if(!ai) return null;
   const reply=await ai.chat.completions.create({

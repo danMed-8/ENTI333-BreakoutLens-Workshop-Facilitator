@@ -638,6 +638,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getFacilitateRoomMutationOptions(options), queryClient);
     }
 
+export const getSuggestCurveballUrl = (code: string,) => {
+
+
+
+
+  return `/api/workshops/${code}/curveball-suggestion`
+}
+
+export const suggestCurveball = async (code: string, options?: Parameters<typeof customFetch>[1]): Promise<Workshop> => {
+
+  return customFetch<Workshop>(getSuggestCurveballUrl(code),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSuggestCurveballMutationKey = () => ['suggestCurveball'] as const;
+
+export const getSuggestCurveballMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestCurveball>>, TError,SuggestCurveballMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof suggestCurveball>>, TError,SuggestCurveballMutationVariables, TContext> => {
+
+const mutationKey = getSuggestCurveballMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suggestCurveball>>, SuggestCurveballMutationVariables> = (props) => {
+          const {code} = props ?? {};
+
+          return  suggestCurveball(code,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuggestCurveballMutationResult = NonNullable<Awaited<ReturnType<typeof suggestCurveball>>>
+
+    export type SuggestCurveballMutationError = ErrorType<unknown>
+    export type SuggestCurveballMutationVariables = {code: string}
+
+    export const useSuggestCurveball = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestCurveball>>, TError,SuggestCurveballMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suggestCurveball>>,
+        TError,
+        SuggestCurveballMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuggestCurveballMutationOptions(options), queryClient);
+    }
+
 export const getGenerateSynthesisUrl = (code: string,) => {
 
 

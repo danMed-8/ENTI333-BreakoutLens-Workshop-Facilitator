@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Zap, Loader2, Share2, Telescope, Sparkles, ExternalLink, ShieldAlert } from "lucide-react";
-import { useGetWorkshop, getGetWorkshopQueryKey, useUpdateWorkshop, useFacilitateRoom, useGenerateSynthesis, getListWorkshopsQueryKey } from "@workspace/api-client-react";
+import { useGetWorkshop, getGetWorkshopQueryKey, useUpdateWorkshop, useFacilitateRoom, useGenerateSynthesis, useSuggestCurveball, getListWorkshopsQueryKey } from "@workspace/api-client-react";
 import type { Workshop } from "@workspace/api-client-react";
 import { Shell, Skel, ErrorState, SourceBadge, CopyButton, btnPrimary, btnAccent, btnGhost, field } from "@/components/shell";
 import { usePageTitle, roomColor, timeAgo, absUrl, totalSubs, setLastContext } from "@/lib/bl";
@@ -19,10 +19,12 @@ export default function Monitor() {
   const update = useUpdateWorkshop();
   const facilitate = useFacilitateRoom();
   const synth = useGenerateSynthesis();
-  const [curve, setCurve] = useState("");
+  const suggest = useSuggestCurveball();
+  const [curve, setCurve] = useState<string | null>(null);
   const [busyRoom, setBusyRoom] = useState<string | null>(null);
 
   useEffect(() => { if (w) setLastContext({ code: w.code, role: "facilitator", title: w.title }); }, [w?.code]); // eslint-disable-line
+  useEffect(() => { setCurve(null); }, [code]);
 
   const apply = (nw: Workshop) => { qc.setQueryData(getGetWorkshopQueryKey(code), nw); qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() }); };
   const err = (t: string) => () => toast({ title: t, description: "Please try again.", variant: "destructive" });
@@ -34,6 +36,9 @@ export default function Monitor() {
   const joinLink = absUrl(`/join?code=${w.code}`);
   const facLink = absUrl(`/workshops/${w.code}`);
   const total = totalSubs(w);
+  const suggestion = w.curveballSuggestion;
+  const curveText = curve ?? suggestion?.content ?? "";
+  const suggestionStale = suggestion && (suggestion.submissionCount !== total || suggestion.stage !== w.currentStage || suggestion.curveballCount !== w.curveballs.length);
 
   return (
     <Shell crumb={w.title}>
@@ -117,11 +122,31 @@ export default function Monitor() {
 
         <aside className="space-y-4 lg:sticky lg:top-20 self-start">
           <form className="rounded-3xl border-2 border-dashed p-5" style={{ borderColor: "hsl(44 90% 46%)" }}
-            onSubmit={(e) => { e.preventDefault(); if (!curve.trim()) return; update.mutate({ code, data: { curveball: curve.trim() } }, { onSuccess: (nw) => { apply(nw); setCurve(""); toast({ title: "Curveball pushed to every room" }); }, onError: err("Curveball not sent") }); }}>
-            <h3 className="font-display font-bold flex items-center gap-2"><Zap className="h-4 w-4" style={{ color: "hsl(44 90% 40%)" }} />Push a curveball</h3>
-            <p className="text-xs text-muted-foreground mt-1">Appears instantly in all {w.rooms.length} rooms.</p>
-            <textarea data-testid="input-curveball" rows={3} maxLength={2000} value={curve} onChange={(e) => setCurve(e.target.value)} placeholder="Budget was just cut by 40%. What changes?" className={`${field} mt-3 resize-none`} />
-            <button data-testid="button-push-curveball" disabled={!curve.trim() || update.isPending} className={`${btnPrimary} w-full mt-2`}>{update.isPending && update.variables?.data.curveball ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}Push to all rooms</button>
+            onSubmit={(e) => { e.preventDefault(); if (!curveText.trim() || suggest.isPending) return; update.mutate({ code, data: { curveball: curveText.trim() } }, { onSuccess: (nw) => { apply(nw); setCurve(null); toast({ title: "Curveball pushed to every room" }); }, onError: err("Curveball not sent") }); }}>
+            <h3 className="font-display font-bold flex items-center gap-2"><Zap className="h-4 w-4" style={{ color: "hsl(44 90% 40%)" }} />AI curveball</h3>
+            <p className="text-xs text-muted-foreground mt-1">Finds gaps, shared assumptions, and tensions across all rooms. Review first, then push to all {w.rooms.length} rooms.</p>
+            <button type="button" data-testid="button-suggest-curveball" disabled={total === 0 || suggest.isPending || update.isPending}
+              className={`${btnAccent} w-full mt-3`}
+              onClick={() => suggest.mutate({ code }, {
+                onSuccess: (nw) => { apply(nw); setCurve(null); toast({ title: "Curveball ready for review", description: "Nothing has been sent to participants yet." }); },
+                onError: (error) => toast({ title: "Could not generate a curveball", description: (error as { data?: { error?: string } }).data?.error ?? "Please try again.", variant: "destructive" }),
+              })}>
+              {suggest.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {suggest.isPending ? "Reading all rooms…" : suggestion ? "Generate another curveball" : "Generate from room insights"}
+            </button>
+            {total === 0 && <p className="text-xs text-muted-foreground mt-2">Collect at least one room idea to generate a relevant challenge.</p>}
+            {suggestion && <div className="mt-4 space-y-2 text-sm" data-testid="curveball-reasoning" aria-live="polite">
+              <div className="flex items-center gap-2"><SourceBadge source={suggestion.source} /><span className="text-xs text-muted-foreground">Draft · not sent</span></div>
+              <h4 className="font-semibold text-xs uppercase tracking-wide">Why this curveball</h4>
+              <p>{suggestion.rationale}</p>
+              {suggestion.rooms.length > 0 && <p className="text-xs text-muted-foreground">Based on {suggestion.rooms.join(", ")}</p>}
+              <ul className="space-y-1 text-xs text-muted-foreground">{suggestion.evidence.map((e, i) => <li className="border-l-2 pl-2" key={i}>{e}</li>)}</ul>
+              {suggestionStale && <p role="status" className="rounded-lg bg-secondary p-2 text-xs">Room activity or the stage changed since this draft. Generate again to use the latest discussion.</p>}
+            </div>}
+            <label htmlFor="curveball-draft" className="block text-xs font-medium mt-4">{suggestion ? "Review or edit the suggested challenge" : "Or write your own challenge"}</label>
+            <textarea id="curveball-draft" data-testid="input-curveball" rows={4} maxLength={2000} value={curveText} onChange={(e) => setCurve(e.target.value)} placeholder="Generate a challenge from the room discussion, or enter your own." className={`${field} mt-2 resize-y`} />
+            {suggestion && curveText !== suggestion.content && <p className="text-xs text-muted-foreground mt-1">Edited by you. The reasoning above describes the original suggestion.</p>}
+            <button data-testid="button-push-curveball" disabled={!curveText.trim() || update.isPending || suggest.isPending} className={`${btnPrimary} w-full mt-2`}>{update.isPending && update.variables?.data.curveball ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}Push to all rooms</button>
             {w.curveballs.length > 0 && <ul className="mt-4 space-y-2 text-sm">{[...w.curveballs].reverse().slice(0, 4).map((c, i) => <li key={i} className="border-l-2 pl-3" style={{ borderColor: "hsl(44 90% 46%)" }}>{c.content}<div className="text-xs text-muted-foreground">{timeAgo(c.createdAt)}</div></li>)}</ul>}
           </form>
 

@@ -7,6 +7,7 @@
  */
 
 export * from './curveball';
+export * from './curveballSuggestion';
 export * from './facilitationNote';
 export * from './healthStatus';
 export * from './insight';
