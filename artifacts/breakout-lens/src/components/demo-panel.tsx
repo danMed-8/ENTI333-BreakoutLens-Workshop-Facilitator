@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Loader2, Sparkles, MessagesSquare, Coins, Hand } from "lucide-react";
 import { useRunDemoRound, getListWorkshopsQueryKey } from "@workspace/api-client-react";
 import type { Workshop } from "@workspace/api-client-react";
@@ -23,6 +24,7 @@ export function DemoPanel({ workshop, onUpdate, onBusyChange }: { workshop: Work
   const qc = useQueryClient();
   const { toast } = useToast();
   const run = useRunDemoRound();
+  const [failure,setFailure]=useState<string|null>(null);
   const demo = workshop.demo;
   if (!demo) return null;
 
@@ -32,6 +34,7 @@ export function DemoPanel({ workshop, onUpdate, onBusyChange }: { workshop: Work
   const answeredCurrent = rounds.some((r) => r.stage === stage && r.curveballCount === curCurveballs);
 
   const go = () => {
+    setFailure(null);
     onBusyChange?.(true);
     run.mutate({ code: workshop.code }, {
       onSuccess: (w) => {
@@ -40,7 +43,11 @@ export function DemoPanel({ workshop, onUpdate, onBusyChange }: { workshop: Work
         const last = w.demo?.rounds[w.demo.rounds.length - 1];
         toast({ title: "Participants responded", description: last ? `${last.responseCount} new AI-generated contributions in round ${last.number}.` : "New contributions added." });
       },
-      onError: (e) => toast({ title: "Live AI round failed", description: apiErrorMessage(e, "The AI participants could not respond. No submissions were added."), variant: "destructive" }),
+      onError: (e) => {
+        const message=apiErrorMessage(e,"The AI participants could not respond. No submissions were added.");
+        setFailure(message);
+        toast({ title: "Live AI round failed", description: message, variant: "destructive" });
+      },
       onSettled: () => onBusyChange?.(false),
     });
   };
@@ -93,6 +100,7 @@ export function DemoPanel({ workshop, onUpdate, onBusyChange }: { workshop: Work
         </button>
       </div>
 
+      {failure && <p role="alert" data-testid="error-demo-round" className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{failure}</p>}
       <div className="mt-5">
         <div className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Round history</div>
         {rounds.length === 0 ? (

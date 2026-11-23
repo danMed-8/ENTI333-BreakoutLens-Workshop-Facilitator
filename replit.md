@@ -34,6 +34,7 @@ AI-assisted university breakout workshops with persistent room ideas, live facil
 - This is intentionally a low-friction demonstration, not an authenticated classroom system. Anyone with workshop access can switch to facilitator mode. Do not claim private access or secure host authorization.
 - Deterministic analysis is explicitly requested for no-key testing and service failures. Always label it, and describe keyword-derived gaps/trade-offs as candidates, not proof of missing discussion or disagreement.
 - Analysis takes a snapshot before an AI call; short row-locked database writes prevent simultaneous room submissions from overwriting each other.
+- Demo response validation must be stage-specific: models sometimes include blank/null placeholders for inactive stages. Ignore those unused fields, but strictly require the current stage's fields and exact participant roster.
 
 ## Product
 

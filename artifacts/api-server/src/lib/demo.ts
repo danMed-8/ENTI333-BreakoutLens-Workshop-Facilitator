@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 import { ask } from "./ai";
 import { HttpError, now, saveNewWorkshop, stages, type Workshop } from "./workshop-store";
 import { logger } from "./logger";
+import { demoRoundSchema } from "./demo-response";
 
 export function createDemoWorkshop() {
   return saveNewWorkshop({
@@ -21,25 +22,13 @@ export function createDemoWorkshop() {
   });
 }
 
-const roundSchema=z.object({
-  responses:z.array(z.object({
-    participantId:z.string().min(1),content:z.string().min(30).max(2500),
-    challengedAssumption:z.string().min(1).optional(),
-    revision:z.string().min(1).optional(),
-    validationTest:z.string().min(1).optional(),
-    nextAction:z.string().min(1).optional(),
-    owner:z.string().min(1).optional(),
-    timeframe:z.string().min(1).optional(),
-    successMeasure:z.string().min(1).optional(),
-    risk:z.string().min(1).optional(),
-    mitigation:z.string().min(1).optional(),
-  })).length(6),
-});
 export function demoContext(w:Workshop) {
   return JSON.stringify({stage:w.currentStage,curveballs:w.curveballs,rooms:w.rooms,demo:w.demo});
 }
 export async function generateDemoRound(w:Workshop) {
   if(!w.demo) throw new HttpError(400,"This is not a live AI demo. Start a live AI demo from the dashboard.");
+  const roundSchema=demoRoundSchema(w.currentStage,w.demo.participants.map(p=>p.id));
+  const {$schema:_schemaVersion,...responseSchema}=z.toJSONSchema(roundSchema);
   let raw:unknown;
   try {
     raw=await ask(`Simulate the SIX fictional university workshop participants supplied in the roster. This is a disclosed simulation, not real student testimony. Generate one new response per participant, using their exact participantId. Return JSON {responses:[{participantId:string,content:string}]} with exactly six unique responses. Each 2-4 sentences, conversational, specific, and distinct. Each participant only knows their own room's prior submissions and facilitation notes plus the public workshop topic, stage, and curveballs; do not give them knowledge of other rooms. In each room the second response should constructively question or build on the first. Preserve different priorities and avoid automatic consensus. Do not claim to have conducted real surveys or experiments; label proposed evidence as future work.
@@ -52,27 +41,37 @@ If ANY curveballs have been pushed, every response must explicitly address the l
       {topic:w.topic,stageIndex:w.currentStage,stageTitle:w.stages[w.currentStage],round:w.demo.rounds.length+1,
         participants:w.demo.participants,curveballs:w.curveballs,
         rooms:w.rooms.map(r=>({id:r.id,name:r.name,submissions:r.submissions,notes:r.notes})),
-      });
+      },responseSchema);
   }catch{
     logger.warn("Live demo participant generation failed; no simulated responses saved");
     throw new HttpError(503,"The live AI participants could not respond. Nothing was added. Please try again.");
   }
   if(!raw) throw new HttpError(503,"Live AI access is unavailable. No canned responses were added; try again when AI access is available.");
   const parsed=roundSchema.safeParse(raw);
-  if(!parsed.success) throw new HttpError(502,"AI returned an incomplete participant round. Nothing was added; please try again.");
+  if(!parsed.success) {
+    logger.warn({issues:parsed.error.issues.map(issue=>({path:issue.path,code:issue.code}))},"Invalid live demo response structure");
+    throw new HttpError(502,"AI returned an incomplete participant round. Nothing was added; please try again.");
+  }
   const expected=new Set(w.demo.participants.map(p=>p.id));
   const ids=new Set(parsed.data.responses.map(r=>r.participantId));
-  if(ids.size!==expected.size || [...ids].some(id=>!expected.has(id)))
+  if(ids.size!==expected.size || [...ids].some(id=>!expected.has(id))) {
+    logger.warn({expectedCount:expected.size,receivedCount:ids.size,unknownCount:[...ids].filter(id=>!expected.has(id)).length},"Invalid live demo participant roster");
     throw new HttpError(502,"AI returned an unexpected participant roster. Nothing was added; please try again.");
+  }
   return parsed.data.responses.map(response=>{
+    // The stage-specific parser guarantees these fields before anything is saved.
+    const fields=response as typeof response & {
+      challengedAssumption?:string;revision?:string;validationTest?:string;
+      nextAction?:string;owner?:string;timeframe?:string;successMeasure?:string;risk?:string;mitigation?:string;
+    };
     if(w.currentStage===1){
-      if(!response.challengedAssumption||!response.revision||!response.validationTest)
+      if(!fields.challengedAssumption||!fields.revision||!fields.validationTest)
         throw new HttpError(502,"AI omitted a stage-2 assumption, revision, or test. Nothing was added; please try again.");
-      response.content+=`\n\nAssumption challenged: ${response.challengedAssumption}\nChanged proposal: ${response.revision}\nValidation test: ${response.validationTest}`;
+      response.content+=`\n\nAssumption challenged: ${fields.challengedAssumption}\nChanged proposal: ${fields.revision}\nValidation test: ${fields.validationTest}`;
     } else if(w.currentStage>=2){
-      if(!response.nextAction||!response.owner||!response.timeframe||!response.successMeasure||!response.risk||!response.mitigation)
+      if(!fields.nextAction||!fields.owner||!fields.timeframe||!fields.successMeasure||!fields.risk||!fields.mitigation)
         throw new HttpError(502,"AI omitted a stage-3 next step, owner, measure, or risk. Nothing was added; please try again.");
-      response.content+=`\n\nNext action: ${response.nextAction}\nProposed owner: ${response.owner}\nTimeframe: ${response.timeframe}\nSuccess measure: ${response.successMeasure}\nRisk: ${response.risk}\nMitigation: ${response.mitigation}`;
+      response.content+=`\n\nNext action: ${fields.nextAction}\nProposed owner: ${fields.owner}\nTimeframe: ${fields.timeframe}\nSuccess measure: ${fields.successMeasure}\nRisk: ${fields.risk}\nMitigation: ${fields.mitigation}`;
     }
     return response;
   });
