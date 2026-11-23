@@ -8,6 +8,9 @@
 
 export * from './curveball';
 export * from './curveballSuggestion';
+export * from './demoParticipant';
+export * from './demoRound';
+export * from './demoSession';
 export * from './facilitationNote';
 export * from './healthStatus';
 export * from './insight';

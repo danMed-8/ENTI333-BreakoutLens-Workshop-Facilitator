@@ -13,4 +13,6 @@ export interface Submission {
   participantId: string;
   stage: number;
   createdAt: string;
+  source?: string;
+  demoRound?: number;
 }

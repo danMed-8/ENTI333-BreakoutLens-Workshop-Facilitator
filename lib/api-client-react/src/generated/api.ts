@@ -305,6 +305,142 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getLoadSampleWorkshopMutationOptions(options), queryClient);
     }
 
+export const getCreateDemoWorkshopUrl = () => {
+
+
+
+
+  return `/api/workshops/demo`
+}
+
+export const createDemoWorkshop = async ( options?: Parameters<typeof customFetch>[1]): Promise<Workshop> => {
+
+  return customFetch<Workshop>(getCreateDemoWorkshopUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCreateDemoWorkshopMutationKey = () => ['createDemoWorkshop'] as const;
+
+export const getCreateDemoWorkshopMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDemoWorkshop>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDemoWorkshop>>, TError,void, TContext> => {
+
+const mutationKey = getCreateDemoWorkshopMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDemoWorkshop>>, void> = () => {
+
+
+          return  createDemoWorkshop(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDemoWorkshopMutationResult = NonNullable<Awaited<ReturnType<typeof createDemoWorkshop>>>
+
+    export type CreateDemoWorkshopMutationError = ErrorType<unknown>
+
+
+    export const useCreateDemoWorkshop = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDemoWorkshop>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createDemoWorkshop>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCreateDemoWorkshopMutationOptions(options), queryClient);
+    }
+
+export const getRunDemoRoundUrl = (code: string,) => {
+
+
+
+
+  return `/api/workshops/${code}/demo-round`
+}
+
+export const runDemoRound = async (code: string, options?: Parameters<typeof customFetch>[1]): Promise<Workshop> => {
+
+  return customFetch<Workshop>(getRunDemoRoundUrl(code),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRunDemoRoundMutationKey = () => ['runDemoRound'] as const;
+
+export const getRunDemoRoundMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runDemoRound>>, TError,RunDemoRoundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runDemoRound>>, TError,RunDemoRoundMutationVariables, TContext> => {
+
+const mutationKey = getRunDemoRoundMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runDemoRound>>, RunDemoRoundMutationVariables> = (props) => {
+          const {code} = props ?? {};
+
+          return  runDemoRound(code,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunDemoRoundMutationResult = NonNullable<Awaited<ReturnType<typeof runDemoRound>>>
+
+    export type RunDemoRoundMutationError = ErrorType<unknown>
+    export type RunDemoRoundMutationVariables = {code: string}
+
+    export const useRunDemoRound = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runDemoRound>>, TError,RunDemoRoundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runDemoRound>>,
+        TError,
+        RunDemoRoundMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunDemoRoundMutationOptions(options), queryClient);
+    }
+
 export const getGetWorkshopUrl = (code: string,) => {
 
 

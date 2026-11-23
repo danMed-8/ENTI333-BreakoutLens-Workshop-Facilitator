@@ -5,10 +5,12 @@ import {
   SubmitIdeaParams, FacilitateRoomParams, GenerateSynthesisParams,
   GetWorkshopResponse, ListWorkshopsResponse, GenerateSynthesisResponse,
   SuggestCurveballParams,
+  RunDemoRoundParams,
 } from "@workspace/api-zod";
 import { listWorkshops, getWorkshop, saveNewWorkshop, mutateWorkshop, findRoom, HttpError, now } from "../lib/workshop-store";
 import { createSample } from "../lib/sample";
 import { generateNote, synthesize, suggestCurveball } from "../lib/ai";
+import { createDemoWorkshop, generateDemoRound, applyDemoRound, demoContext } from "../lib/demo";
 
 const router:IRouter=Router();
 const busy=new Set<string>();
@@ -27,6 +29,22 @@ router.post("/workshops",async(req,res):Promise<void>=>{
 });
 router.post("/workshops/sample",async(_req,res):Promise<void>=>{
   res.status(201).json(GetWorkshopResponse.parse(await createSample()));
+});
+router.post("/workshops/demo",async(_req,res):Promise<void>=>{
+  res.status(201).json(GetWorkshopResponse.parse(await createDemoWorkshop()));
+});
+router.post("/workshops/:code/demo-round",async(req,res):Promise<void>=>{
+  const {code}=RunDemoRoundParams.parse(req.params);
+  const result=await withBusy(`demo:${code.toUpperCase()}`,async()=>{
+    const snapshot=await getWorkshop(code);
+    const context=demoContext(snapshot);
+    const responses=await generateDemoRound(snapshot);
+    return mutateWorkshop(code,w=>{
+      if(demoContext(w)!==context) throw new HttpError(409,"The stage, curveballs, or room discussion changed while participants were responding. Nothing was added; ask them to respond again.");
+      applyDemoRound(w,responses);
+    });
+  });
+  res.json(GetWorkshopResponse.parse(result));
 });
 router.get("/workshops/:code",async(req,res):Promise<void>=>{
   const {code}=GetWorkshopParams.parse(req.params);

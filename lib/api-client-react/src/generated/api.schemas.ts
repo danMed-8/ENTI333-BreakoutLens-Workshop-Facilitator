@@ -63,6 +63,8 @@ export interface Submission {
   participantId: string;
   stage: number;
   createdAt: string;
+  source?: string;
+  demoRound?: number;
 }
 
 export interface FacilitationNote {
@@ -120,6 +122,26 @@ export interface CurveballSuggestion {
   curveballCount: number;
 }
 
+export interface DemoParticipant {
+  id: string;
+  name: string;
+  roomId: string;
+  perspective: string;
+}
+
+export interface DemoRound {
+  number: number;
+  stage: number;
+  curveballCount: number;
+  createdAt: string;
+  responseCount: number;
+}
+
+export interface DemoSession {
+  participants: DemoParticipant[];
+  rounds: DemoRound[];
+}
+
 export interface Workshop {
   id: string;
   code: string;
@@ -132,6 +154,7 @@ export interface Workshop {
   curveballs: Curveball[];
   synthesis?: Synthesis;
   curveballSuggestion?: CurveballSuggestion;
+  demo?: DemoSession;
   createdAt: string;
   updatedAt: string;
 }

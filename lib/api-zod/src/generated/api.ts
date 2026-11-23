@@ -29,7 +29,9 @@ export const ListWorkshopsResponseItem = zod.object({
   "contributor": zod.string(),
   "participantId": zod.string(),
   "stage": zod.int(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -79,6 +81,21 @@ export const ListWorkshopsResponseItem = zod.object({
   "stage": zod.int(),
   "submissionCount": zod.int(),
   "curveballCount": zod.int()
+}).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
 }).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -130,7 +147,9 @@ export const CreateWorkshopResponse = zod.object({
   "contributor": zod.string(),
   "participantId": zod.string(),
   "stage": zod.int(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -181,6 +200,21 @@ export const CreateWorkshopResponse = zod.object({
   "submissionCount": zod.int(),
   "curveballCount": zod.int()
 }).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -207,7 +241,9 @@ export const LoadSampleWorkshopResponse = zod.object({
   "contributor": zod.string(),
   "participantId": zod.string(),
   "stage": zod.int(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -258,6 +294,213 @@ export const LoadSampleWorkshopResponse = zod.object({
   "submissionCount": zod.int(),
   "curveballCount": zod.int()
 }).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const createDemoWorkshopResponseCurveballSuggestionContentMax = 2000;
+
+
+
+export const CreateDemoWorkshopResponse = zod.object({
+  "id": zod.string(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "topic": zod.string(),
+  "persona": zod.string(),
+  "stages": zod.array(zod.string()),
+  "currentStage": zod.int(),
+  "rooms": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "submissions": zod.array(zod.object({
+  "id": zod.string(),
+  "content": zod.string(),
+  "contributor": zod.string(),
+  "participantId": zod.string(),
+  "stage": zod.int(),
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
+})),
+  "notes": zod.array(zod.object({
+  "summary": zod.string(),
+  "coaching": zod.string(),
+  "questions": zod.array(zod.string()),
+  "keyPoints": zod.array(zod.string()),
+  "stage": zod.int(),
+  "source": zod.string(),
+  "createdAt": zod.string()
+}))
+})),
+  "curveballs": zod.array(zod.object({
+  "content": zod.string(),
+  "createdAt": zod.string()
+})),
+  "synthesis": zod.object({
+  "themes": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "tensions": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "gaps": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "debriefPrompts": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "submissionCount": zod.int()
+}).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(createDemoWorkshopResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const RunDemoRoundParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const runDemoRoundResponseCurveballSuggestionContentMax = 2000;
+
+
+
+export const RunDemoRoundResponse = zod.object({
+  "id": zod.string(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "topic": zod.string(),
+  "persona": zod.string(),
+  "stages": zod.array(zod.string()),
+  "currentStage": zod.int(),
+  "rooms": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "submissions": zod.array(zod.object({
+  "id": zod.string(),
+  "content": zod.string(),
+  "contributor": zod.string(),
+  "participantId": zod.string(),
+  "stage": zod.int(),
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
+})),
+  "notes": zod.array(zod.object({
+  "summary": zod.string(),
+  "coaching": zod.string(),
+  "questions": zod.array(zod.string()),
+  "keyPoints": zod.array(zod.string()),
+  "stage": zod.int(),
+  "source": zod.string(),
+  "createdAt": zod.string()
+}))
+})),
+  "curveballs": zod.array(zod.object({
+  "content": zod.string(),
+  "createdAt": zod.string()
+})),
+  "synthesis": zod.object({
+  "themes": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "tensions": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "gaps": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string()
+})),
+  "debriefPrompts": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "submissionCount": zod.int()
+}).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(runDemoRoundResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -288,7 +531,9 @@ export const GetWorkshopResponse = zod.object({
   "contributor": zod.string(),
   "participantId": zod.string(),
   "stage": zod.int(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -339,6 +584,21 @@ export const GetWorkshopResponse = zod.object({
   "submissionCount": zod.int(),
   "curveballCount": zod.int()
 }).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -378,7 +638,9 @@ export const UpdateWorkshopResponse = zod.object({
   "contributor": zod.string(),
   "participantId": zod.string(),
   "stage": zod.int(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -429,6 +691,21 @@ export const UpdateWorkshopResponse = zod.object({
   "submissionCount": zod.int(),
   "curveballCount": zod.int()
 }).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -474,7 +751,9 @@ export const SubmitIdeaResponse = zod.object({
   "contributor": zod.string(),
   "participantId": zod.string(),
   "stage": zod.int(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -525,6 +804,21 @@ export const SubmitIdeaResponse = zod.object({
   "submissionCount": zod.int(),
   "curveballCount": zod.int()
 }).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -556,7 +850,9 @@ export const FacilitateRoomResponse = zod.object({
   "contributor": zod.string(),
   "participantId": zod.string(),
   "stage": zod.int(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -607,6 +903,21 @@ export const FacilitateRoomResponse = zod.object({
   "submissionCount": zod.int(),
   "curveballCount": zod.int()
 }).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -637,7 +948,9 @@ export const SuggestCurveballResponse = zod.object({
   "contributor": zod.string(),
   "participantId": zod.string(),
   "stage": zod.int(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -687,6 +1000,21 @@ export const SuggestCurveballResponse = zod.object({
   "stage": zod.int(),
   "submissionCount": zod.int(),
   "curveballCount": zod.int()
+}).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
 }).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()

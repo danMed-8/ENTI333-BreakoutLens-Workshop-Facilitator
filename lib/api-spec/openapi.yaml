@@ -42,6 +42,26 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/demo:
+    post:
+      operationId: createDemoWorkshop
+      responses:
+        "201":
+          description: Fresh live demo with six simulated AI participants and no seeded submissions
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/demo-round:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: runDemoRound
+      responses:
+        "200":
+          description: Workshop with six new live AI responses
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
   /workshops/{code}:
     parameters:
       - {name: code, in: path, required: true, schema: {type: string}}
@@ -163,6 +183,8 @@ components:
         participantId: {type: string}
         stage: {type: integer}
         createdAt: {type: string}
+        source: {type: string}
+        demoRound: {type: integer}
     FacilitationNote:
       type: object
       required: [summary, coaching, questions, keyPoints, stage, source, createdAt]
@@ -220,6 +242,29 @@ components:
         stage: {type: integer}
         submissionCount: {type: integer}
         curveballCount: {type: integer}
+    DemoParticipant:
+      type: object
+      required: [id, name, roomId, perspective]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        roomId: {type: string}
+        perspective: {type: string}
+    DemoRound:
+      type: object
+      required: [number, stage, curveballCount, createdAt, responseCount]
+      properties:
+        number: {type: integer}
+        stage: {type: integer}
+        curveballCount: {type: integer}
+        createdAt: {type: string}
+        responseCount: {type: integer}
+    DemoSession:
+      type: object
+      required: [participants, rounds]
+      properties:
+        participants: {type: array, items: {$ref: "#/components/schemas/DemoParticipant"}}
+        rounds: {type: array, items: {$ref: "#/components/schemas/DemoRound"}}
     Workshop:
       type: object
       required: [id, code, title, topic, persona, stages, currentStage, rooms, curveballs, createdAt, updatedAt]
@@ -235,6 +280,7 @@ components:
         curveballs: {type: array, items: {$ref: "#/components/schemas/Curveball"}}
         synthesis: {$ref: "#/components/schemas/Synthesis"}
         curveballSuggestion: {$ref: "#/components/schemas/CurveballSuggestion"}
+        demo: {$ref: "#/components/schemas/DemoSession"}
         createdAt: {type: string}
         updatedAt: {type: string}
     HealthStatus:

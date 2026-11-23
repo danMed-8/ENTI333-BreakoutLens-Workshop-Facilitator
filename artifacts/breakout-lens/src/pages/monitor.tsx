@@ -7,6 +7,7 @@ import type { Workshop } from "@workspace/api-client-react";
 import { Shell, Skel, ErrorState, SourceBadge, CopyButton, btnPrimary, btnAccent, btnGhost, field } from "@/components/shell";
 import { usePageTitle, roomColor, timeAgo, absUrl, totalSubs, setLastContext } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
+import { DemoPanel } from "@/components/demo-panel";
 
 export default function Monitor() {
   const { code = "" } = useParams();
@@ -22,6 +23,7 @@ export default function Monitor() {
   const suggest = useSuggestCurveball();
   const [curve, setCurve] = useState<string | null>(null);
   const [busyRoom, setBusyRoom] = useState<string | null>(null);
+  const [demoBusy, setDemoBusy] = useState(false);
 
   useEffect(() => { if (w) setLastContext({ code: w.code, role: "facilitator", title: w.title }); }, [w?.code]); // eslint-disable-line
   useEffect(() => { setCurve(null); }, [code]);
@@ -70,13 +72,17 @@ export default function Monitor() {
               {i < w.stages.length - 1 && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
             </div>
           ))}
-          <button data-testid="button-advance-stage" disabled={isFinal || update.isPending} className={`${btnPrimary} ml-auto`}
+          <button data-testid="button-advance-stage" disabled={isFinal || update.isPending || demoBusy} className={`${btnPrimary} ml-auto`}
             onClick={() => update.mutate({ code, data: { advanceStage: true } }, { onSuccess: (nw) => { apply(nw); toast({ title: `Moved to ${nw.stages[nw.currentStage]}` }); }, onError: err("Could not advance") })}>
             {update.isPending && update.variables?.data.advanceStage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}{isFinal ? "Final stage reached" : "Advance stage"}
           </button>
         </div>
         <p className="mt-4 text-xs text-muted-foreground flex items-center gap-1.5"><ShieldAlert className="h-3.5 w-3.5" />Demo trust model: anyone with this code can open this facilitator view.</p>
       </div>
+
+      {w.demo && <fieldset disabled={update.isPending || synth.isPending || suggest.isPending || busyRoom !== null} className="mt-6 min-w-0">
+        <DemoPanel workshop={w} onUpdate={apply} onBusyChange={setDemoBusy} />
+      </fieldset>}
 
       <div className="mt-6 grid lg:grid-cols-[1fr_340px] gap-6">
         <div className="grid md:grid-cols-2 gap-4 content-start">
@@ -107,7 +113,7 @@ export default function Monitor() {
                     </div>
                   ) : last ? <p className="mt-4 text-sm text-muted-foreground line-clamp-2">Latest: "{last.content}"</p> : <p className="mt-4 text-sm text-muted-foreground">Waiting for the first idea.</p>}
                   <div className="mt-auto pt-4 flex gap-2">
-                    <button data-testid={`button-facilitate-${r.id}`} disabled={r.submissions.length === 0 || busyRoom === r.id} className={`${btnGhost} flex-1 py-2`}
+                    <button data-testid={`button-facilitate-${r.id}`} disabled={stageN === 0 || busyRoom === r.id || demoBusy} className={`${btnGhost} flex-1 py-2`}
                       onClick={() => { setBusyRoom(r.id); facilitate.mutate({ code, roomId: r.id }, { onSuccess: apply, onError: err("Facilitation failed"), onSettled: () => setBusyRoom(null) }); }}>
                       {busyRoom === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Facilitate
                     </button>
@@ -122,10 +128,10 @@ export default function Monitor() {
 
         <aside className="space-y-4 lg:sticky lg:top-20 self-start">
           <form className="rounded-3xl border-2 border-dashed p-5" style={{ borderColor: "hsl(44 90% 46%)" }}
-            onSubmit={(e) => { e.preventDefault(); if (!curveText.trim() || suggest.isPending) return; update.mutate({ code, data: { curveball: curveText.trim() } }, { onSuccess: (nw) => { apply(nw); setCurve(null); toast({ title: "Curveball pushed to every room" }); }, onError: err("Curveball not sent") }); }}>
+            onSubmit={(e) => { e.preventDefault(); if (!curveText.trim() || suggest.isPending || demoBusy) return; update.mutate({ code, data: { curveball: curveText.trim() } }, { onSuccess: (nw) => { apply(nw); setCurve(null); toast({ title: "Curveball pushed to every room" }); }, onError: err("Curveball not sent") }); }}>
             <h3 className="font-display font-bold flex items-center gap-2"><Zap className="h-4 w-4" style={{ color: "hsl(44 90% 40%)" }} />AI curveball</h3>
             <p className="text-xs text-muted-foreground mt-1">Finds gaps, shared assumptions, and tensions across all rooms. Review first, then push to all {w.rooms.length} rooms.</p>
-            <button type="button" data-testid="button-suggest-curveball" disabled={total === 0 || suggest.isPending || update.isPending}
+            <button type="button" data-testid="button-suggest-curveball" disabled={total === 0 || suggest.isPending || update.isPending || demoBusy}
               className={`${btnAccent} w-full mt-3`}
               onClick={() => suggest.mutate({ code }, {
                 onSuccess: (nw) => { apply(nw); setCurve(null); toast({ title: "Curveball ready for review", description: "Nothing has been sent to participants yet." }); },
@@ -146,7 +152,7 @@ export default function Monitor() {
             <label htmlFor="curveball-draft" className="block text-xs font-medium mt-4">{suggestion ? "Review or edit the suggested challenge" : "Or write your own challenge"}</label>
             <textarea id="curveball-draft" data-testid="input-curveball" rows={4} maxLength={2000} value={curveText} onChange={(e) => setCurve(e.target.value)} placeholder="Generate a challenge from the room discussion, or enter your own." className={`${field} mt-2 resize-y`} />
             {suggestion && curveText !== suggestion.content && <p className="text-xs text-muted-foreground mt-1">Edited by you. The reasoning above describes the original suggestion.</p>}
-            <button data-testid="button-push-curveball" disabled={!curveText.trim() || update.isPending || suggest.isPending} className={`${btnPrimary} w-full mt-2`}>{update.isPending && update.variables?.data.curveball ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}Push to all rooms</button>
+            <button data-testid="button-push-curveball" disabled={!curveText.trim() || update.isPending || suggest.isPending || demoBusy} className={`${btnPrimary} w-full mt-2`}>{update.isPending && update.variables?.data.curveball ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}Push to all rooms</button>
             {w.curveballs.length > 0 && <ul className="mt-4 space-y-2 text-sm">{[...w.curveballs].reverse().slice(0, 4).map((c, i) => <li key={i} className="border-l-2 pl-3" style={{ borderColor: "hsl(44 90% 46%)" }}>{c.content}<div className="text-xs text-muted-foreground">{timeAgo(c.createdAt)}</div></li>)}</ul>}
           </form>
 
@@ -154,7 +160,7 @@ export default function Monitor() {
             <Telescope className="h-5 w-5 text-accent" />
             <h3 className="font-display text-lg font-bold mt-2">Cross-room synthesis</h3>
             <p className="text-sm opacity-75">{total} ideas across {w.rooms.length} rooms. {w.synthesis ? `Last generated ${timeAgo(w.synthesis.generatedAt)}.` : "Not generated yet."}</p>
-            <button data-testid="button-generate-synthesis" disabled={total === 0 || synth.isPending} className={`${btnAccent} w-full mt-4`}
+            <button data-testid="button-generate-synthesis" disabled={total === 0 || synth.isPending || demoBusy} className={`${btnAccent} w-full mt-4`}
               onClick={() => synth.mutate({ code }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetWorkshopQueryKey(code) }); qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() }); nav(`/workshops/${w.code}/synthesis`); }, onError: err("Synthesis failed") })}>
               {synth.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{w.synthesis ? "Regenerate synthesis" : "Generate synthesis"}
             </button>

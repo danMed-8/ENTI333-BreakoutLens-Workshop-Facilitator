@@ -33,7 +33,7 @@ export async function suggestCurveball(w:Workshop):Promise<CurveballSuggestion>{
   }catch{logger.warn("AI curveball generation unavailable; using labeled deterministic cross-room analysis");}
   return fallbackCurveball(w);
 }
-async function ask(instruction:string,data:unknown) {
+export async function ask(instruction:string,data:unknown) {
   const ai=client(); if(!ai) return null;
   const reply=await ai.chat.completions.create({
     model:process.env.OPENAI_MODEL || "gpt-5.4-mini",response_format:{type:"json_object"},max_completion_tokens:8192,

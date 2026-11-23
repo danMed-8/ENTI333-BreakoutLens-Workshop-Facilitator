@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, FlaskConical, Minus, Plus, X, Users, Layers, Loader2, History } from "lucide-react";
-import { useListWorkshops, getListWorkshopsQueryKey, useCreateWorkshop, useLoadSampleWorkshop, useHealthCheck } from "@workspace/api-client-react";
+import { ArrowRight, FlaskConical, Minus, Plus, X, Users, Layers, Loader2, History, Sparkles } from "lucide-react";
+import { useListWorkshops, getListWorkshopsQueryKey, useCreateWorkshop, useLoadSampleWorkshop, useCreateDemoWorkshop, useHealthCheck } from "@workspace/api-client-react";
 import { Shell, Skel, btnPrimary, btnAccent, btnGhost, field, LensMark } from "@/components/shell";
 import { PERSONAS, DEFAULT_STAGES, usePageTitle, timeAgo, totalSubs, getLastContext, setLastContext, roomColor } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
+import { apiErrorMessage } from "@/components/demo-panel";
 
 export default function Home() {
   usePageTitle("Workshop dashboard", "Run breakout workshops where AI facilitation challenges assumptions and synthesizes overlooked perspectives across rooms.");
@@ -16,6 +17,7 @@ export default function Home() {
   const health = useHealthCheck();
   const create = useCreateWorkshop();
   const sample = useLoadSampleWorkshop();
+  const demoCreate = useCreateDemoWorkshop();
   const last = getLastContext();
 
   const [title, setTitle] = useState("");
@@ -63,6 +65,16 @@ export default function Home() {
               </div>
             </form>
           </div>
+
+          <button data-testid="button-start-live-demo" disabled={demoCreate.isPending} onClick={() => demoCreate.mutate(undefined, { onSuccess: done, onError: (e) => toast({ title: "Could not start the live AI demo", description: apiErrorMessage(e, "The server did not accept the request."), variant: "destructive" }) })}
+            className="mt-3 lift press w-full text-left rounded-2xl p-5 border-2 border-accent/40 bg-accent/5 flex items-center gap-4">
+            <span className="h-11 w-11 shrink-0 grid place-items-center rounded-xl bg-accent text-accent-foreground">{demoCreate.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-xl font-bold">Start live AI demo</span>
+              <span className="block text-sm text-muted-foreground">A fresh, empty 3-room workshop with six simulated students. You ask them to respond each round; every round uses AI credits.</span>
+            </span>
+            <ArrowRight className="h-5 w-5 text-accent" />
+          </button>
 
           {last && (
             <Link href={last.role === "participant" && last.roomId ? `/workshops/${last.code}/rooms/${last.roomId}` : `/workshops/${last.code}`} data-testid="link-resume"

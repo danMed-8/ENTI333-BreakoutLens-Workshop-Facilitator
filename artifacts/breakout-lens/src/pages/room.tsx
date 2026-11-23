@@ -98,7 +98,7 @@ export default function Room() {
               {stageSubs.length === 0 && <div className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground text-center" data-testid="state-empty-ideas">No ideas yet for this stage. Start with the assumption you are least sure about.</div>}
               {[...stageSubs].reverse().map((s) => (
                 <div key={s.id} className="rise rounded-2xl border bg-card p-4" data-testid={`card-idea-${s.id}`}>
-                  <p className="text-[15px] leading-relaxed">{s.content}</p>
+                  <p className="text-[15px] leading-relaxed whitespace-pre-line">{s.content}</p>
                   <div className="mt-2 text-xs text-muted-foreground">{s.contributor || "Anonymous"}{s.participantId === pid && " (you)"} · {timeAgo(s.createdAt)}</div>
                 </div>
               ))}
@@ -112,7 +112,7 @@ export default function Room() {
             return (
               <details key={si} className="rounded-2xl border bg-card/60 p-4 group" data-testid={`history-stage-${si}`}>
                 <summary className="cursor-pointer text-sm font-medium list-none flex justify-between">Stage {si + 1}: {st}<span className="font-mono text-muted-foreground">{subs.length}</span></summary>
-                <ul className="mt-3 space-y-2 text-sm">{subs.map((s) => <li key={s.id} className="border-l-2 pl-3"><span>{s.content}</span> <span className="text-xs text-muted-foreground">— {s.contributor || "Anonymous"}</span></li>)}</ul>
+                <ul className="mt-3 space-y-2 text-sm">{subs.map((s) => <li key={s.id} className="border-l-2 pl-3"><span className="whitespace-pre-line">{s.content}</span> <span className="text-xs text-muted-foreground">— {s.contributor || "Anonymous"}</span></li>)}</ul>
               </details>
             );
           })}

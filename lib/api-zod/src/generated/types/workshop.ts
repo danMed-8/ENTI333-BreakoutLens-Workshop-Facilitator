@@ -7,6 +7,7 @@
  */
 import type { Curveball } from './curveball';
 import type { CurveballSuggestion } from './curveballSuggestion';
+import type { DemoSession } from './demoSession';
 import type { Room } from './room';
 import type { Synthesis } from './synthesis';
 
@@ -22,6 +23,7 @@ export interface Workshop {
   curveballs: Curveball[];
   synthesis?: Synthesis;
   curveballSuggestion?: CurveballSuggestion;
+  demo?: DemoSession;
   createdAt: string;
   updatedAt: string;
 }
