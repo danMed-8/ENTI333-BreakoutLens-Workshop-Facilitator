@@ -1,0 +1,222 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /workshops:
+    get:
+      operationId: listWorkshops
+      responses:
+        "200":
+          description: Workshops
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Workshop"}}
+    post:
+      operationId: createWorkshop
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkshopInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/sample:
+    post:
+      operationId: loadSampleWorkshop
+      responses:
+        "201":
+          description: Sample workshop
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getWorkshop
+      responses:
+        "200":
+          description: Workshop with all rooms
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+    patch:
+      operationId: updateWorkshop
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkshopUpdate"}
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/submissions:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: submitIdea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SubmissionInput"}
+      responses:
+        "201":
+          description: Updated room
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/facilitate:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: facilitateRoom
+      responses:
+        "200":
+          description: Updated workshop
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/synthesis:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: generateSynthesis
+      responses:
+        "200":
+          description: Cross-room analysis
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Synthesis"}
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  schemas:
+    WorkshopInput:
+      type: object
+      required: [title, topic, persona, roomCount, stages]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 160}
+        topic: {type: string, minLength: 1, maxLength: 4000}
+        persona: {type: string, minLength: 1, maxLength: 2000}
+        roomCount: {type: integer, minimum: 2, maximum: 6}
+        stages: {type: array, minItems: 1, maxItems: 10, items: {type: string, minLength: 1, maxLength: 150}}
+    WorkshopUpdate:
+      type: object
+      properties:
+        advanceStage: {type: boolean}
+        curveball: {type: string, minLength: 1, maxLength: 2000}
+    SubmissionInput:
+      type: object
+      required: [content]
+      properties:
+        content: {type: string, minLength: 1, maxLength: 5000}
+        contributor: {type: string, maxLength: 80}
+        participantId: {type: string, maxLength: 80}
+    Submission:
+      type: object
+      required: [id, content, contributor, participantId, stage, createdAt]
+      properties:
+        id: {type: string}
+        content: {type: string}
+        contributor: {type: string}
+        participantId: {type: string}
+        stage: {type: integer}
+        createdAt: {type: string}
+    FacilitationNote:
+      type: object
+      required: [summary, coaching, questions, keyPoints, stage, source, createdAt]
+      properties:
+        summary: {type: string}
+        coaching: {type: string}
+        questions: {type: array, items: {type: string}}
+        keyPoints: {type: array, items: {type: string}}
+        stage: {type: integer}
+        source: {type: string}
+        createdAt: {type: string}
+    Room:
+      type: object
+      required: [id, name, submissions, notes]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        submissions: {type: array, items: {$ref: "#/components/schemas/Submission"}}
+        notes: {type: array, items: {$ref: "#/components/schemas/FacilitationNote"}}
+    Insight:
+      type: object
+      required: [title, description, rooms, whyItMatters]
+      properties:
+        title: {type: string}
+        description: {type: string}
+        rooms: {type: array, items: {type: string}}
+        whyItMatters: {type: string}
+    Synthesis:
+      type: object
+      required: [themes, tensions, gaps, debriefPrompts, source, generatedAt, submissionCount]
+      properties:
+        themes: {type: array, items: {$ref: "#/components/schemas/Insight"}}
+        tensions: {type: array, items: {$ref: "#/components/schemas/Insight"}}
+        gaps: {type: array, items: {$ref: "#/components/schemas/Insight"}}
+        debriefPrompts: {type: array, items: {type: string}}
+        source: {type: string}
+        generatedAt: {type: string}
+        submissionCount: {type: integer}
+    Curveball:
+      type: object
+      required: [content, createdAt]
+      properties:
+        content: {type: string}
+        createdAt: {type: string}
+    Workshop:
+      type: object
+      required: [id, code, title, topic, persona, stages, currentStage, rooms, curveballs, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        code: {type: string}
+        title: {type: string}
+        topic: {type: string}
+        persona: {type: string}
+        stages: {type: array, items: {type: string}}
+        currentStage: {type: integer}
+        rooms: {type: array, items: {$ref: "#/components/schemas/Room"}}
+        curveballs: {type: array, items: {$ref: "#/components/schemas/Curveball"}}
+        synthesis: {$ref: "#/components/schemas/Synthesis"}
+        createdAt: {type: string}
+        updatedAt: {type: string}
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+

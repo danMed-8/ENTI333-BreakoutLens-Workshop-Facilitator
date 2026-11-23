@@ -1,0 +1,86 @@
+import { Router, type IRouter } from "express";
+import { randomUUID } from "node:crypto";
+import {
+  CreateWorkshopBody, GetWorkshopParams, UpdateWorkshopBody, SubmitIdeaBody,
+  SubmitIdeaParams, FacilitateRoomParams, GenerateSynthesisParams,
+  GetWorkshopResponse, ListWorkshopsResponse, GenerateSynthesisResponse,
+} from "@workspace/api-zod";
+import { listWorkshops, getWorkshop, saveNewWorkshop, mutateWorkshop, findRoom, HttpError, now } from "../lib/workshop-store";
+import { createSample } from "../lib/sample";
+import { generateNote, synthesize } from "../lib/ai";
+
+const router:IRouter=Router();
+const busy=new Set<string>();
+async function withBusy<T>(key:string,fn:()=>Promise<T>):Promise<T>{
+  if(busy.has(key)) throw new HttpError(409,"An analysis is already running here. Please wait.");
+  busy.add(key);
+  try{return await fn();}finally{busy.delete(key);}
+}
+router.get("/workshops",async (_req,res):Promise<void>=>{
+  res.json(ListWorkshopsResponse.parse(await listWorkshops()));
+});
+router.post("/workshops",async(req,res):Promise<void>=>{
+  const input=CreateWorkshopBody.parse(req.body);
+  if(!input.title.trim()||!input.topic.trim()||!input.persona.trim()||input.stages.some(s=>!s.trim())) throw new HttpError(400,"Please fill in the title, topic, persona, and all stages.");
+  res.status(201).json(GetWorkshopResponse.parse(await saveNewWorkshop(input)));
+});
+router.post("/workshops/sample",async(_req,res):Promise<void>=>{
+  res.status(201).json(GetWorkshopResponse.parse(await createSample()));
+});
+router.get("/workshops/:code",async(req,res):Promise<void>=>{
+  const {code}=GetWorkshopParams.parse(req.params);
+  res.json(GetWorkshopResponse.parse(await getWorkshop(code)));
+});
+router.patch("/workshops/:code",async(req,res):Promise<void>=>{
+  const {code}=GetWorkshopParams.parse(req.params);
+  const input=UpdateWorkshopBody.parse(req.body);
+  if(!input.advanceStage&&!input.curveball?.trim()) throw new HttpError(400,"Choose a stage advance or enter a curveball.");
+  const w=await mutateWorkshop(code,w=>{
+    if(input.advanceStage){
+      if(w.currentStage>=w.stages.length-1) throw new HttpError(409,"The workshop is already at its final stage.");
+      w.currentStage++; delete w.synthesis;
+    }
+    if(input.curveball?.trim()){w.curveballs.push({content:input.curveball.trim(),createdAt:now()});delete w.synthesis;}
+  });
+  res.json(GetWorkshopResponse.parse(w));
+});
+router.post("/workshops/:code/rooms/:roomId/submissions",async(req,res):Promise<void>=>{
+  const {code,roomId}=SubmitIdeaParams.parse(req.params);
+  const input=SubmitIdeaBody.parse(req.body);
+  if(!input.content.trim()) throw new HttpError(400,"Enter an idea before submitting.");
+  const w=await mutateWorkshop(code,w=>{
+    const room=findRoom(w,roomId);
+    room.submissions.push({id:randomUUID(),content:input.content.trim(),contributor:input.contributor?.trim()||"Anonymous",participantId:input.participantId?.trim()||randomUUID(),stage:w.currentStage,createdAt:now()});
+    delete w.synthesis;
+  });
+  res.status(201).json(GetWorkshopResponse.parse(w));
+});
+router.post("/workshops/:code/rooms/:roomId/facilitate",async(req,res):Promise<void>=>{
+  const {code,roomId}=FacilitateRoomParams.parse(req.params);
+  const result=await withBusy(`room:${code.toUpperCase()}:${roomId}`,async()=>{
+    const snapshot=await getWorkshop(code),room=findRoom(snapshot,roomId);
+    if(!room.submissions.some(s=>s.stage===snapshot.currentStage)) throw new HttpError(400,"Submit at least one response in the current stage before running the facilitator.");
+    const note=await generateNote(snapshot,room);
+    return mutateWorkshop(code,w=>{
+      if(w.currentStage!==snapshot.currentStage) throw new HttpError(409,"The stage changed during analysis. Run the facilitator again for the new stage.");
+      findRoom(w,roomId).notes.push(note);
+      delete w.synthesis;
+    });
+  });
+  res.json(GetWorkshopResponse.parse(result));
+});
+router.post("/workshops/:code/synthesis",async(req,res):Promise<void>=>{
+  const {code}=GenerateSynthesisParams.parse(req.params);
+  const report=await withBusy(`synthesis:${code.toUpperCase()}`,async()=>{
+    const snapshot=await getWorkshop(code);
+    if(!snapshot.rooms.some(r=>r.submissions.length)) throw new HttpError(400,"Collect at least one room submission before generating a report.");
+    const report=await synthesize(snapshot);
+    await mutateWorkshop(code,w=>{
+      if(w.updatedAt!==snapshot.updatedAt) throw new HttpError(409,"Workshop responses changed during analysis. Generate again to include the latest ideas.");
+      w.synthesis=report;
+    });
+    return report;
+  });
+  res.json(GenerateSynthesisResponse.parse(report));
+});
+export default router;

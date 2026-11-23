@@ -1,0 +1,142 @@
+import { useEffect, useState } from "react";
+import { Link, useParams, useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, Zap, Loader2, Share2, Telescope, Sparkles, ExternalLink, ShieldAlert } from "lucide-react";
+import { useGetWorkshop, getGetWorkshopQueryKey, useUpdateWorkshop, useFacilitateRoom, useGenerateSynthesis, getListWorkshopsQueryKey } from "@workspace/api-client-react";
+import type { Workshop } from "@workspace/api-client-react";
+import { Shell, Skel, ErrorState, SourceBadge, CopyButton, btnPrimary, btnAccent, btnGhost, field } from "@/components/shell";
+import { usePageTitle, roomColor, timeAgo, absUrl, totalSubs, setLastContext } from "@/lib/bl";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Monitor() {
+  const { code = "" } = useParams();
+  const qc = useQueryClient();
+  const [, nav] = useLocation();
+  const { toast } = useToast();
+  const ws = useGetWorkshop(code, { query: { refetchInterval: 3000, queryKey: getGetWorkshopQueryKey(code) } });
+  const w = ws.data;
+  usePageTitle(w ? `Monitor · ${w.title}` : "Facilitator monitor", "Live facilitator view across all breakout rooms.");
+  const update = useUpdateWorkshop();
+  const facilitate = useFacilitateRoom();
+  const synth = useGenerateSynthesis();
+  const [curve, setCurve] = useState("");
+  const [busyRoom, setBusyRoom] = useState<string | null>(null);
+
+  useEffect(() => { if (w) setLastContext({ code: w.code, role: "facilitator", title: w.title }); }, [w?.code]); // eslint-disable-line
+
+  const apply = (nw: Workshop) => { qc.setQueryData(getGetWorkshopQueryKey(code), nw); qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() }); };
+  const err = (t: string) => () => toast({ title: t, description: "Please try again.", variant: "destructive" });
+
+  if (ws.isLoading) return <Shell><Skel className="h-40" /><div className="mt-6 grid md:grid-cols-2 xl:grid-cols-3 gap-4">{[0, 1, 2].map((i) => <Skel key={i} className="h-64" />)}</div></Shell>;
+  if (ws.isError || !w) return <Shell><ErrorState title={`No workshop "${code}"`} onRetry={() => ws.refetch()}><Link href="/" className={btnGhost}>Dashboard</Link></ErrorState></Shell>;
+
+  const isFinal = w.currentStage >= w.stages.length - 1;
+  const joinLink = absUrl(`/join?code=${w.code}`);
+  const facLink = absUrl(`/workshops/${w.code}`);
+  const total = totalSubs(w);
+
+  return (
+    <Shell crumb={w.title}>
+      <div className="rounded-3xl border bg-card p-6 rise">
+        <div className="flex flex-wrap gap-6 items-start">
+          <div className="flex-1 min-w-[260px]">
+            <div className="text-xs font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[hsl(174_52%_34%)] pulse-dot" />Facilitator monitor · refreshing every 3s</div>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold mt-2" data-testid="text-workshop-title">{w.title}</h1>
+            <p className="text-muted-foreground mt-1 max-w-2xl">{w.topic}</p>
+          </div>
+          <div className="rounded-2xl bg-primary text-primary-foreground p-4 min-w-[230px]">
+            <div className="text-xs opacity-70">Join code</div>
+            <div className="font-mono text-4xl font-semibold tracking-[0.25em]" data-testid="text-join-code">{w.code}</div>
+            <div className="mt-3 flex flex-wrap gap-1.5 [&_button]:text-foreground">
+              <CopyButton text={w.code} label="Code" testId="button-copy-code" />
+              <CopyButton text={joinLink} label="Join link" testId="button-copy-join" />
+              <CopyButton text={facLink} label="Facilitator link" testId="button-copy-facilitator" />
+              {typeof navigator !== "undefined" && "share" in navigator && (
+                <button data-testid="button-share" onClick={() => navigator.share({ title: w.title, text: `Join with code ${w.code}`, url: joinLink }).catch(() => undefined)} className="press inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-sm text-foreground"><Share2 className="h-3.5 w-3.5" />Share</button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          {w.stages.map((s, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className={`rounded-full px-3 py-1.5 text-sm transition-all ${i === w.currentStage ? "bg-accent text-accent-foreground font-semibold" : i < w.currentStage ? "bg-secondary line-through text-muted-foreground" : "border text-muted-foreground"}`} data-testid={`stage-${i}`}>{i + 1}. {s.replace(/^\d+\.\s*/, "")}</span>
+              {i < w.stages.length - 1 && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+            </div>
+          ))}
+          <button data-testid="button-advance-stage" disabled={isFinal || update.isPending} className={`${btnPrimary} ml-auto`}
+            onClick={() => update.mutate({ code, data: { advanceStage: true } }, { onSuccess: (nw) => { apply(nw); toast({ title: `Moved to ${nw.stages[nw.currentStage]}` }); }, onError: err("Could not advance") })}>
+            {update.isPending && update.variables?.data.advanceStage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}{isFinal ? "Final stage reached" : "Advance stage"}
+          </button>
+        </div>
+        <p className="mt-4 text-xs text-muted-foreground flex items-center gap-1.5"><ShieldAlert className="h-3.5 w-3.5" />Demo trust model: anyone with this code can open this facilitator view.</p>
+      </div>
+
+      <div className="mt-6 grid lg:grid-cols-[1fr_340px] gap-6">
+        <div className="grid md:grid-cols-2 gap-4 content-start">
+          {w.rooms.map((r, i) => {
+            const note = [...r.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+            const stageN = r.submissions.filter((s) => s.stage === w.currentStage).length;
+            const people = new Set(r.submissions.map((s) => s.participantId || `anon:${s.contributor}`)).size;
+            const last = r.submissions[r.submissions.length - 1];
+            const status = r.submissions.length === 0 ? "Quiet" : stageN === 0 ? "Not started this stage" : note && note.stage === w.currentStage ? "Facilitated" : "Active";
+            return (
+              <article key={r.id} className="rise lift rounded-3xl border bg-card overflow-hidden flex flex-col" style={{ animationDelay: `${i * 50}ms` }} data-testid={`card-room-${r.id}`}>
+                <div className="h-1.5" style={{ background: roomColor(i) }} />
+                <div className="p-5 flex-1 flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-lg font-bold">{r.name}</h3>
+                    <span className="text-[11px] font-mono uppercase rounded-full border px-2 py-0.5" data-testid={`status-room-${r.id}`}>{status}</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    {[["This stage", stageN], ["All ideas", r.submissions.length], ["People", people]].map(([l, v]) => (
+                      <div key={l as string} className="rounded-xl bg-secondary/60 py-2"><div className="font-mono text-xl font-semibold">{v}</div><div className="text-[10px] uppercase tracking-wide text-muted-foreground">{l}</div></div>
+                    ))}
+                  </div>
+                  {note ? (
+                    <div className="mt-4 text-sm space-y-2">
+                      <div className="flex items-center gap-2"><SourceBadge source={note.source} /><span className="text-xs text-muted-foreground">stage {note.stage + 1} · {timeAgo(note.createdAt)}</span></div>
+                      <p className="line-clamp-3">{note.summary}</p>
+                      {note.keyPoints.length > 0 && <div className="flex flex-wrap gap-1">{note.keyPoints.slice(0, 4).map((k, j) => <span key={j} className="text-xs rounded-md px-2 py-0.5" style={{ background: `${roomColor(i).replace(")", " / .12)")}` }}>{k}</span>)}</div>}
+                    </div>
+                  ) : last ? <p className="mt-4 text-sm text-muted-foreground line-clamp-2">Latest: "{last.content}"</p> : <p className="mt-4 text-sm text-muted-foreground">Waiting for the first idea.</p>}
+                  <div className="mt-auto pt-4 flex gap-2">
+                    <button data-testid={`button-facilitate-${r.id}`} disabled={r.submissions.length === 0 || busyRoom === r.id} className={`${btnGhost} flex-1 py-2`}
+                      onClick={() => { setBusyRoom(r.id); facilitate.mutate({ code, roomId: r.id }, { onSuccess: apply, onError: err("Facilitation failed"), onSettled: () => setBusyRoom(null) }); }}>
+                      {busyRoom === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Facilitate
+                    </button>
+                    <Link href={`/workshops/${w.code}/rooms/${r.id}`} className={`${btnGhost} py-2`} data-testid={`link-room-${r.id}`}><ExternalLink className="h-4 w-4" /></Link>
+                    <CopyButton text={absUrl(`/workshops/${w.code}/rooms/${r.id}`)} label="Link" testId={`button-copy-room-${r.id}`} />
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-20 self-start">
+          <form className="rounded-3xl border-2 border-dashed p-5" style={{ borderColor: "hsl(44 90% 46%)" }}
+            onSubmit={(e) => { e.preventDefault(); if (!curve.trim()) return; update.mutate({ code, data: { curveball: curve.trim() } }, { onSuccess: (nw) => { apply(nw); setCurve(""); toast({ title: "Curveball pushed to every room" }); }, onError: err("Curveball not sent") }); }}>
+            <h3 className="font-display font-bold flex items-center gap-2"><Zap className="h-4 w-4" style={{ color: "hsl(44 90% 40%)" }} />Push a curveball</h3>
+            <p className="text-xs text-muted-foreground mt-1">Appears instantly in all {w.rooms.length} rooms.</p>
+            <textarea data-testid="input-curveball" rows={3} maxLength={2000} value={curve} onChange={(e) => setCurve(e.target.value)} placeholder="Budget was just cut by 40%. What changes?" className={`${field} mt-3 resize-none`} />
+            <button data-testid="button-push-curveball" disabled={!curve.trim() || update.isPending} className={`${btnPrimary} w-full mt-2`}>{update.isPending && update.variables?.data.curveball ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}Push to all rooms</button>
+            {w.curveballs.length > 0 && <ul className="mt-4 space-y-2 text-sm">{[...w.curveballs].reverse().slice(0, 4).map((c, i) => <li key={i} className="border-l-2 pl-3" style={{ borderColor: "hsl(44 90% 46%)" }}>{c.content}<div className="text-xs text-muted-foreground">{timeAgo(c.createdAt)}</div></li>)}</ul>}
+          </form>
+
+          <div className="rounded-3xl bg-primary text-primary-foreground p-5">
+            <Telescope className="h-5 w-5 text-accent" />
+            <h3 className="font-display text-lg font-bold mt-2">Cross-room synthesis</h3>
+            <p className="text-sm opacity-75">{total} ideas across {w.rooms.length} rooms. {w.synthesis ? `Last generated ${timeAgo(w.synthesis.generatedAt)}.` : "Not generated yet."}</p>
+            <button data-testid="button-generate-synthesis" disabled={total === 0 || synth.isPending} className={`${btnAccent} w-full mt-4`}
+              onClick={() => synth.mutate({ code }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetWorkshopQueryKey(code) }); qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() }); nav(`/workshops/${w.code}/synthesis`); }, onError: err("Synthesis failed") })}>
+              {synth.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{w.synthesis ? "Regenerate synthesis" : "Generate synthesis"}
+            </button>
+            {w.synthesis && <Link href={`/workshops/${w.code}/synthesis`} data-testid="link-synthesis" className="mt-2 block text-center text-sm underline underline-offset-4 opacity-90">View report</Link>}
+          </div>
+        </aside>
+      </div>
+    </Shell>
+  );
+}

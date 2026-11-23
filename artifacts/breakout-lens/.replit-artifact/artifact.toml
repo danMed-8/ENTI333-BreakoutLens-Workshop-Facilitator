@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "BreakoutLens"
+description = "AI-assisted university breakout workshops with persistent rooms, live facilitation, cross-room synthesis and blind spot discovery."
+version = "1.0.0"
+id = "artifacts/breakout-lens"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23315
+
+[services.development]
+run = "pnpm --filter @workspace/breakout-lens run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/breakout-lens", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/breakout-lens/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23315"
+BASE_PATH = "/"
