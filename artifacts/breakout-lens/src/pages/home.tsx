@@ -1,11 +1,13 @@
-import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useState,useEffect } from "react";
+import { Library } from "@/components/library";
+import { OrgSelect, TagInput, invalidateKnowledge } from "@/components/session-meta";
+import { Link, useLocation, useSearch } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Minus, Plus, X, Loader2, History, ChevronDown, SlidersHorizontal, Mic, Sparkles, FileText } from "lucide-react";
-import { useListWorkshops, getListWorkshopsQueryKey, useCreateWorkshop, useLoadSampleWorkshop, useLoadVentureSample, useCreateDemoWorkshop } from "@workspace/api-client-react";
+import { useCreateWorkshop, useLoadSampleWorkshop, useLoadVentureSample, useCreateDemoWorkshop } from "@workspace/api-client-react";
 import type { WorkshopInputReportFormat } from "@workspace/api-client-react";
-import { Shell, Skel, btnPrimary, btnAccent, btnGhost, field, LensMark } from "@/components/shell";
-import { PERSONAS, PLAYBOOKS, GENERAL_PERSONA, REPORT_FORMATS, TOPIC_EXAMPLES, usePageTitle, timeAgo, totalSubs, getLastContext, setLastContext, roomColor } from "@/lib/bl";
+import { Shell, btnPrimary, btnAccent, btnGhost, field } from "@/components/shell";
+import { PERSONAS, PLAYBOOKS, GENERAL_PERSONA, REPORT_FORMATS, TOPIC_EXAMPLES, usePageTitle, getLastContext, setLastContext, roomColor } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage } from "@/components/demo-panel";
 
@@ -16,12 +18,22 @@ export default function Home() {
   const qc = useQueryClient();
   const [, nav] = useLocation();
   const { toast } = useToast();
-  const list = useListWorkshops();
+  const initialOrg = new URLSearchParams(useSearch()).get("org") ?? "";
+  const [libOrg, setLibOrgState] = useState(initialOrg);
+  const [orgId, setOrgId] = useState<string | null>(initialOrg && initialOrg !== "unassigned" ? initialOrg : null);
+  const [tags, setTags] = useState<string[]>([]);
+  const setLibOrg = (o: string) => { setLibOrgState(o); if (o !== "unassigned") setOrgId(o || null); else setOrgId(null); nav(o ? `/?org=${encodeURIComponent(o)}` : "/", { replace: true }); };
   const create = useCreateWorkshop();
   const sample = useLoadSampleWorkshop();
   const venture = useLoadVentureSample();
   const demoCreate = useCreateDemoWorkshop();
   const last = getLastContext();
+  const [,refreshContext]=useState(0);
+  useEffect(()=>{
+    const changed=()=>refreshContext(v=>v+1);
+    window.addEventListener("bl-context-changed",changed);
+    return ()=>window.removeEventListener("bl-context-changed",changed);
+  },[]);
 
   const [title, setTitle] = useState("");
   const [topic, setTopic] = useState("");
@@ -40,7 +52,7 @@ export default function Home() {
   const choosePb = (i: number) => { setPb(i); setStages(PLAYBOOKS[i].stages); setPersona(i === OPEN ? GENERAL_PERSONA : PLAYBOOKS[i].persona); };
 
   const done = (w: { code: string; title: string }) => {
-    qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() });
+    invalidateKnowledge(qc);
     setLastContext({ code: w.code, role: "facilitator", title: w.title });
     nav(`/workshops/${w.code}`);
   };
@@ -48,12 +60,11 @@ export default function Home() {
   const submit = () => {
     if (!valid) return;
     setCreateError(null);
-    create.mutate({ data: { title: derivedTitle, topic: topic.trim(), persona: persona.trim(), roomCount: rooms, stages: stages.map((s) => s.trim()), playbook: PLAYBOOKS[pb].id, reportFormat: format, context: context.trim() || undefined, successCriteria: goal.trim() || undefined } }, { onSuccess: done, onError: (error) => {
+    create.mutate({ data: { title: derivedTitle, topic: topic.trim(), persona: persona.trim(), roomCount: rooms, stages: stages.map((s) => s.trim()), playbook: PLAYBOOKS[pb].id, reportFormat: format, context: context.trim() || undefined, successCriteria: goal.trim() || undefined, organizationId: orgId, tags, status: "active" } }, { onSuccess: done, onError: (error) => {
       setCreateError(apiErrorMessage(error, "The session could not be started. Please try again."));
       fail("start the session")(error);
     } });
   };
-  const sorted = [...(list.data ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   return (
     <Shell>
@@ -86,6 +97,10 @@ export default function Home() {
                 <button type="button" aria-label="More rooms" data-testid="button-rooms-plus" className="press h-10 w-10 grid place-items-center rounded-xl border bg-card disabled:opacity-40" disabled={rooms >= 6} onClick={() => setRooms(rooms + 1)}><Plus className="h-4 w-4" /></button>
               </div>
             </div>
+            <label className="block">
+              <span className="text-sm font-semibold">Organization</span>
+              <div className="mt-1.5"><OrgSelect value={orgId} onChange={setOrgId} testId="select-create-organization" /></div>
+            </label>
             <div>
               <div className="text-sm font-semibold">What should the summary be?</div>
               <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup">
@@ -99,10 +114,10 @@ export default function Home() {
 
             {createError && <div role="alert" data-testid="error-create-workshop" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
               <p>{createError}</p>
-              <p className="mt-1 text-xs">Your form has been kept. Check Your sessions before retrying in case the session was saved.</p>
+              <p className="mt-1 text-xs">Your form has been kept. Check the session library below before retrying in case the session was saved.</p>
             </div>}
             <details className="group rounded-2xl bg-secondary/50 px-4 py-3" data-testid="details-customize">
-              <summary className="cursor-pointer list-none flex items-center gap-2 text-sm font-medium"><SlidersHorizontal className="h-4 w-4" />Customize goal, coach and stages<ChevronDown className="ml-auto h-4 w-4 transition-transform group-open:rotate-180" /></summary>
+              <summary className="cursor-pointer list-none flex items-center gap-2 text-sm font-medium"><SlidersHorizontal className="h-4 w-4" />Customize goal, coach, stages and tags<ChevronDown className="ml-auto h-4 w-4 transition-transform group-open:rotate-180" /></summary>
               <div className="mt-4 space-y-4">
                 <label className="block"><span className="text-xs font-medium text-muted-foreground">Goal (optional)</span>
                   <textarea data-testid="input-success-criteria" maxLength={2000} rows={2} className={`${field} mt-1 resize-none`} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="What should each room leave with?" /></label>
@@ -132,6 +147,7 @@ export default function Home() {
                   </div>
                   {stages.length < 10 && <button type="button" data-testid="button-add-stage" onClick={() => setStages([...stages, ""])} className="mt-2 text-xs text-accent font-medium inline-flex items-center gap-1 hover:underline"><Plus className="h-3.5 w-3.5" />Add stage</button>}
                 </div>
+                <div><span className="text-xs font-medium text-muted-foreground">Tags</span><div className="mt-1"><TagInput tags={tags} onChange={setTags} /></div></div>
                 <label className="block"><span className="text-xs font-medium text-muted-foreground flex justify-between">Background material (optional)<span className="font-mono">{context.length}/12000</span></span>
                   <textarea data-testid="input-context" maxLength={12000} rows={3} className={`${field} mt-1 resize-y text-xs`} value={context} onChange={(e) => setContext(e.target.value)} placeholder="Paste notes, a brief or an excerpt. Treated as unverified organizer material." /></label>
               </div>
@@ -161,30 +177,6 @@ export default function Home() {
             </Link>
           )}
 
-          <div>
-            <div className="flex items-end justify-between"><h2 className="font-display text-xl font-bold">Your sessions</h2><span className="text-xs text-muted-foreground font-mono">{list.data?.length ?? 0}</span></div>
-            <div className="mt-3 space-y-2">
-              {list.isLoading && [0, 1, 2].map((i) => <Skel key={i} className="h-16" />)}
-              {list.isError && <div className="rounded-2xl border p-4 text-sm flex items-center justify-between">Could not load sessions.<button className={btnGhost} onClick={() => list.refetch()} data-testid="button-retry-list">Retry</button></div>}
-              {list.data?.length === 0 && (
-                <div className="rounded-2xl border border-dashed p-6 text-center" data-testid="state-empty-workshops">
-                  <div className="mx-auto w-fit opacity-50"><LensMark size={34} /></div>
-                  <p className="mt-2 text-sm text-muted-foreground">No sessions yet. Write a topic and start one.</p>
-                </div>
-              )}
-              {sorted.slice(0, 8).map((w, i) => (
-                <Link key={w.id} href={`/workshops/${w.code}`} data-testid={`card-workshop-${w.code}`} style={{ animationDelay: `${i * 40}ms` }} className="rise lift group flex items-center gap-3 rounded-2xl border bg-card p-3.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-semibold truncate text-sm">{w.title}</div>
-                    <div className="text-xs text-muted-foreground truncate">{w.rooms.length} rooms · {totalSubs(w)} notes · {timeAgo(w.updatedAt)}</div>
-                  </div>
-                  <span className="font-mono text-xs tracking-widest text-muted-foreground">{w.code}</span>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-                </Link>
-              ))}
-            </div>
-          </div>
-
           <details className="group rounded-2xl border bg-card/60 p-4" data-testid="details-examples">
             <summary className="cursor-pointer list-none flex items-center gap-2 text-sm font-medium"><Sparkles className="h-4 w-4 text-accent" />Examples and rehearsal<ChevronDown className="ml-auto h-4 w-4 transition-transform group-open:rotate-180" /></summary>
             <p className="mt-2 text-xs text-muted-foreground">Prefilled sessions for trying things out. Not required for your own topic.</p>
@@ -202,6 +194,7 @@ export default function Home() {
           </details>
         </aside>
       </div>
+      <div className="mx-auto max-w-5xl"><Library org={libOrg} setOrg={setLibOrg} /></div>
     </Shell>
   );
 }

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useLocation, useSearch } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Zap, Loader2, Share2, Sparkles, FileText, Mic, ArrowRight, ChevronDown, Lightbulb, DoorOpen, Check } from "lucide-react";
+import { ChevronRight, Zap, Loader2, Share2, Sparkles, FileText, Mic, ArrowRight, ChevronDown, Lightbulb, DoorOpen, Check, Settings2 } from "lucide-react";
 import { useGetWorkshop, getGetWorkshopQueryKey, useUpdateWorkshop, useFacilitateRoom, useGenerateSynthesis, useSuggestCurveball, getListWorkshopsQueryKey } from "@workspace/api-client-react";
 import type { Workshop } from "@workspace/api-client-react";
 import { Shell, Skel, ErrorState, SourceBadge, CopyButton, btnPrimary, btnAccent, btnGhost, field } from "@/components/shell";
 import { WorkshopNav } from "@/components/workshop-nav";
+import { CoachControls } from "@/components/coach-controls";
+import { MetaEditor, DeleteSessionButton } from "@/components/session-meta";
 import { usePageTitle, roomColor, timeAgo, absUrl, totalSubs, setLastContext, stageGuidance, lensFreshness, micLiveElsewhere, formatLabel } from "@/lib/bl";
 import { LensPanel } from "@/components/lens-panel";
 import { InterventionsPanel } from "@/components/interventions-panel";
@@ -19,7 +21,7 @@ export default function Monitor() {
   const search = new URLSearchParams(useSearch());
   const view = search.get("view") === "insights" ? "insights" : "rooms";
   const { toast } = useToast();
-  const ws = useGetWorkshop(code, { query: { refetchInterval: 3000, queryKey: getGetWorkshopQueryKey(code) } });
+  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry:(failures,error)=>(error as {status?:number})?.status!==404&&failures<1, queryKey: getGetWorkshopQueryKey(code) } });
   const w = ws.data;
   usePageTitle(w ? `Session · ${w.title}` : "Session", "Host view across all rooms.");
   const update = useUpdateWorkshop();
@@ -89,6 +91,19 @@ export default function Monitor() {
         </div>
       </section>
 
+      <details className="group mt-4 rounded-2xl border bg-card/60 px-5 py-3" data-testid="details-session-settings">
+        <summary className="cursor-pointer list-none flex items-center gap-2 text-sm font-medium"><Settings2 className="h-4 w-4" />Session details and coaching<span className="text-xs font-normal text-muted-foreground truncate">{(w.status ?? "active")}{w.tags?.length ? ` · ${w.tags.join(", ")}` : ""}</span><ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform group-open:rotate-180" /></summary>
+        <div className="mt-4 grid md:grid-cols-2 gap-6 pb-2">
+          <div><h3 className="text-xs font-mono uppercase text-muted-foreground mb-3">Library details</h3><MetaEditor key={`${w.organizationId}|${w.status}|${(w.tags ?? []).join(",")}`} w={w} /></div>
+          <div>
+            <h3 className="text-xs font-mono uppercase text-muted-foreground mb-3">Proactive coach per room</h3>
+            <p className="text-xs text-muted-foreground mb-3">Off by default. When on, it uses paid AI credits and raises a hand in that room when it spots something.</p>
+            <div className="space-y-4">{w.rooms.map((r, i) => <div key={r.id} className="border-l-2 pl-3" style={{ borderColor: roomColor(i) }}><div className="text-xs font-medium mb-1">{r.name}</div><CoachControls w={w} room={r} onUpdate={apply} compact /></div>)}</div>
+            <div className="mt-6 border-t pt-4"><DeleteSessionButton w={w} onDeleted={() => nav("/")} /></div>
+          </div>
+        </div>
+      </details>
+
       {w.demo && <fieldset disabled={update.isPending || synth.isPending || suggest.isPending || busyRoom !== null} className="mt-4 min-w-0"><DemoPanel workshop={w} onUpdate={apply} onBusyChange={setDemoBusy} /></fieldset>}
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -129,6 +144,7 @@ export default function Monitor() {
                       <p className="mt-1.5 line-clamp-3">{note.summary}</p>
                     </div>
                   ) : last ? <p className="mt-3 text-sm text-muted-foreground line-clamp-2">Latest: "{last.content}"</p> : <p className="mt-3 text-sm text-muted-foreground">Quiet so far.</p>}
+                  {r.coach?.nudge && !r.coach.nudge.dismissedAt && <div className="mt-3"><CoachControls w={w} room={r} onUpdate={apply} compact /></div>}
                   <div className="mt-auto pt-4 flex gap-2">
                     <Link href={`/workshops/${w.code}/rooms/${r.id}`} className={`${btnPrimary} flex-1 py-2`} data-testid={`link-room-${r.id}`}>Open<ArrowRight className="h-4 w-4" /></Link>
                     <button data-testid={`button-facilitate-${r.id}`} title="Ask the coach to read this room" disabled={stageN === 0 || busyRoom === r.id || demoBusy} className={`${btnGhost} py-2`}

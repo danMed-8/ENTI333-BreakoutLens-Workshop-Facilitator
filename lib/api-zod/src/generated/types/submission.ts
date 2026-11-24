@@ -18,4 +18,8 @@ export interface Submission {
   interventionId?: string;
   captureId?: string;
   audioSequence?: number;
+  sourceLabel?: string;
+  importId?: string;
+  importPart?: number;
+  importParts?: number;
 }

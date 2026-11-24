@@ -9,6 +9,7 @@ import Join from '@/pages/join';
 import Monitor from '@/pages/monitor';
 import Room from '@/pages/room';
 import SynthesisPage from '@/pages/synthesis';
+import OrganizationPage from "@/pages/organization";
 import {
   Route,
   Switch,
@@ -29,6 +30,7 @@ function Router() {
         <Route path="/workshops/:code/rooms/:roomId" component={Room} />
         <Route path="/workshops/:code/synthesis" component={SynthesisPage} />
         <Route path="/workshops/:code" component={Monitor} />
+        <Route path="/organizations/:organizationId" component={OrganizationPage} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>

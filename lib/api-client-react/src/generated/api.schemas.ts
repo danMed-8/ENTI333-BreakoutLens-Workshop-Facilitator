@@ -5,83 +5,52 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-export type WorkshopInputPlaybook = typeof WorkshopInputPlaybook[keyof typeof WorkshopInputPlaybook];
-
-
-export const WorkshopInputPlaybook = {
-  'venture-validation': 'venture-validation',
-  'case-analysis': 'case-analysis',
-  'open-workshop': 'open-workshop',
-} as const;
-
-export type WorkshopInputReportFormat = typeof WorkshopInputReportFormat[keyof typeof WorkshopInputReportFormat];
-
-
-export const WorkshopInputReportFormat = {
-  auto: 'auto',
-  brainstorm: 'brainstorm',
-  decision: 'decision',
-  research: 'research',
-  'action-plan': 'action-plan',
-  'validation-brief': 'validation-brief',
-} as const;
-
-export interface WorkshopInput {
+export interface OrganizationInput {
   /**
      * @minLength 1
-     * @maxLength 160
+     * @maxLength 120
      */
-  title: string;
-  /**
-     * @minLength 1
-     * @maxLength 4000
-     */
-  topic: string;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     */
-  persona: string;
-  /**
-     * @minimum 2
-     * @maximum 6
-     */
-  roomCount: number;
-  /**
-     * @minItems 1
-     * @maxItems 10
-     * @items.minLength 1
-     * @items.maxLength 150
-     */
-  stages: string[];
-  playbook?: WorkshopInputPlaybook;
-  /** @maxLength 12000 */
-  context?: string;
+  name: string;
   /** @maxLength 2000 */
-  successCriteria?: string;
-  reportFormat?: WorkshopInputReportFormat;
+  description?: string;
 }
 
-export interface WorkshopUpdate {
-  advanceStage?: boolean;
-  /**
-     * @minLength 1
-     * @maxLength 2000
-     */
-  curveball?: string;
+export interface OrganizationEvidence {
+  workshopCode: string;
+  workshopTitle: string;
+  roomId: string;
+  submissionId: string;
+  quote: string;
 }
 
-export interface SubmissionInput {
-  /**
-     * @minLength 1
-     * @maxLength 5000
-     */
-  content: string;
-  /** @maxLength 80 */
-  contributor?: string;
-  /** @maxLength 80 */
-  participantId?: string;
-  interventionId?: string;
+export interface OrganizationFinding {
+  title: string;
+  body: string;
+  evidence: OrganizationEvidence[];
+}
+
+export interface OrganizationSummary {
+  title: string;
+  overview: string;
+  recurringThemes: OrganizationFinding[];
+  openGaps: OrganizationFinding[];
+  decisionsIdeas: OrganizationFinding[];
+  evolution: OrganizationFinding[];
+  limitations: string[];
+  generatedAt: string;
+  source: string;
+  fingerprint: string;
+  workshopCodes: string[];
+  stale: boolean;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  workshopCount: number;
+  summary?: OrganizationSummary;
 }
 
 export interface Submission {
@@ -96,6 +65,10 @@ export interface Submission {
   interventionId?: string;
   captureId?: string;
   audioSequence?: number;
+  sourceLabel?: string;
+  importId?: string;
+  importPart?: number;
+  importParts?: number;
 }
 
 export interface FacilitationNote {
@@ -131,6 +104,63 @@ export interface AudioReceipt {
   submissionId?: string;
 }
 
+export type RoomCoachStateStatus = typeof RoomCoachStateStatus[keyof typeof RoomCoachStateStatus];
+
+
+export const RoomCoachStateStatus = {
+  idle: 'idle',
+  pending: 'pending',
+  analyzing: 'analyzing',
+  raised: 'raised',
+  dismissed: 'dismissed',
+  error: 'error',
+} as const;
+
+export type CoachNudgeCategory = typeof CoachNudgeCategory[keyof typeof CoachNudgeCategory];
+
+
+export const CoachNudgeCategory = {
+  'new-input': 'new-input',
+  drift: 'drift',
+  repetition: 'repetition',
+  assumption: 'assumption',
+  'missing-angle': 'missing-angle',
+} as const;
+
+export interface EvidenceRef {
+  submissionId: string;
+  roomId: string;
+  quote: string;
+}
+
+export interface CoachNudge {
+  id: string;
+  title: string;
+  preview: string;
+  question: string;
+  rationale: string;
+  category: CoachNudgeCategory;
+  source: string;
+  evidence: EvidenceRef[];
+  createdAt: string;
+  dismissedAt?: string;
+  fingerprint: string;
+  stale?: boolean;
+}
+
+export interface RoomCoachState {
+  enabled: boolean;
+  status: RoomCoachStateStatus;
+  nudge?: CoachNudge;
+  pendingFingerprint?: string;
+  lastFingerprint?: string;
+  dueAt?: string;
+  lastStartedAt?: string;
+  checkedAt?: string;
+  jobId?: string;
+  error?: string;
+}
+
 export interface Room {
   id: string;
   name: string;
@@ -138,54 +168,12 @@ export interface Room {
   notes: FacilitationNote[];
   listening?: RoomListening;
   audioReceipts?: AudioReceipt[];
-}
-
-export type RoomListeningInputAction = typeof RoomListeningInputAction[keyof typeof RoomListeningInputAction];
-
-
-export const RoomListeningInputAction = {
-  start: 'start',
-  heartbeat: 'heartbeat',
-  pause: 'pause',
-  stop: 'stop',
-} as const;
-
-export interface RoomListeningInput {
-  /**
-     * @minLength 8
-     * @maxLength 80
-     */
-  captureId: string;
-  action: RoomListeningInputAction;
-}
-
-export interface RoomAudioInput {
-  /**
-     * @minLength 8
-     * @maxLength 80
-     */
-  captureId: string;
-  /** @minimum 0 */
-  sequence: number;
-  /** @minimum 0 */
-  stage: number;
-  /**
-     * @minLength 60
-     * @maxLength 1400000
-     */
-  audioBase64: string;
-  interventionId?: string;
+  coach?: RoomCoachState;
 }
 
 export interface Curveball {
   content: string;
   createdAt: string;
-}
-
-export interface EvidenceRef {
-  submissionId: string;
-  roomId: string;
-  quote: string;
 }
 
 export interface Insight {
@@ -314,6 +302,65 @@ export const WorkshopPlaybook = {
   'open-workshop': 'open-workshop',
 } as const;
 
+export type WorkshopStatus = typeof WorkshopStatus[keyof typeof WorkshopStatus];
+
+
+export const WorkshopStatus = {
+  active: 'active',
+  completed: 'completed',
+  draft: 'draft',
+} as const;
+
+export type OutputFormat = typeof OutputFormat[keyof typeof OutputFormat];
+
+
+export const OutputFormat = {
+  adaptive: 'adaptive',
+  standard: 'standard',
+  'meeting-minutes': 'meeting-minutes',
+  'technical-docs': 'technical-docs',
+  flowchart: 'flowchart',
+} as const;
+
+export interface OutputDocument {
+  title: string;
+  executiveSummary: string;
+  sections: ReportSection[];
+  nextSteps: ReportNextStep[];
+  limitations: string[];
+}
+
+export interface FlowNode {
+  id: string;
+  label: string;
+  detail: string;
+  evidence: EvidenceRef[];
+}
+
+export interface FlowEdge {
+  from: string;
+  to: string;
+  label: string;
+}
+
+export interface BrainstormFlowchart {
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+}
+
+export interface SavedOutput {
+  id: string;
+  format: OutputFormat;
+  source: string;
+  fingerprint: string;
+  generatedAt: string;
+  submissionCount: number;
+  stale: boolean;
+  analysis?: Synthesis;
+  document?: OutputDocument;
+  flowchart?: BrainstormFlowchart;
+}
+
 export type LensFindingCategory = typeof LensFindingCategory[keyof typeof LensFindingCategory];
 
 
@@ -387,10 +434,206 @@ export interface Workshop {
   context?: string;
   successCriteria?: string;
   reportFormat?: WorkshopReportFormat;
+  /** @nullable */
+  organizationId?: string | null;
+  tags?: string[];
+  status?: WorkshopStatus;
+  outputs?: SavedOutput[];
   lensScan?: LensScan;
   interventions?: Intervention[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface WorkshopLibrary {
+  items: Workshop[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface WorkshopDeletion {
+  confirmCode: string;
+}
+
+export interface MeetingNotesInput {
+  /**
+     * @minLength 1
+     * @maxLength 60000
+     */
+  content: string;
+  /** @maxLength 120 */
+  sourceLabel?: string;
+  /**
+     * @minLength 8
+     * @maxLength 80
+     */
+  importId: string;
+  interventionId?: string;
+}
+
+export interface CoachSettingsInput {
+  enabled: boolean;
+}
+
+export interface NudgeDismissal {
+  nudgeId: string;
+}
+
+export interface OutputInput {
+  format: OutputFormat;
+}
+
+export type WorkshopInputPlaybook = typeof WorkshopInputPlaybook[keyof typeof WorkshopInputPlaybook];
+
+
+export const WorkshopInputPlaybook = {
+  'venture-validation': 'venture-validation',
+  'case-analysis': 'case-analysis',
+  'open-workshop': 'open-workshop',
+} as const;
+
+export type WorkshopInputReportFormat = typeof WorkshopInputReportFormat[keyof typeof WorkshopInputReportFormat];
+
+
+export const WorkshopInputReportFormat = {
+  auto: 'auto',
+  brainstorm: 'brainstorm',
+  decision: 'decision',
+  research: 'research',
+  'action-plan': 'action-plan',
+  'validation-brief': 'validation-brief',
+} as const;
+
+export type WorkshopInputStatus = typeof WorkshopInputStatus[keyof typeof WorkshopInputStatus];
+
+
+export const WorkshopInputStatus = {
+  active: 'active',
+  completed: 'completed',
+  draft: 'draft',
+} as const;
+
+export interface WorkshopInput {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  topic: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  persona: string;
+  /**
+     * @minimum 2
+     * @maximum 6
+     */
+  roomCount: number;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     * @items.minLength 1
+     * @items.maxLength 150
+     */
+  stages: string[];
+  playbook?: WorkshopInputPlaybook;
+  /** @maxLength 12000 */
+  context?: string;
+  /** @maxLength 2000 */
+  successCriteria?: string;
+  reportFormat?: WorkshopInputReportFormat;
+  /** @nullable */
+  organizationId?: string | null;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  tags?: string[];
+  status?: WorkshopInputStatus;
+}
+
+export type WorkshopUpdateStatus = typeof WorkshopUpdateStatus[keyof typeof WorkshopUpdateStatus];
+
+
+export const WorkshopUpdateStatus = {
+  active: 'active',
+  completed: 'completed',
+  draft: 'draft',
+} as const;
+
+export interface WorkshopUpdate {
+  advanceStage?: boolean;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  curveball?: string;
+  /** @nullable */
+  organizationId?: string | null;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  tags?: string[];
+  status?: WorkshopUpdateStatus;
+}
+
+export interface SubmissionInput {
+  /**
+     * @minLength 1
+     * @maxLength 5000
+     */
+  content: string;
+  /** @maxLength 80 */
+  contributor?: string;
+  /** @maxLength 80 */
+  participantId?: string;
+  interventionId?: string;
+}
+
+export type RoomListeningInputAction = typeof RoomListeningInputAction[keyof typeof RoomListeningInputAction];
+
+
+export const RoomListeningInputAction = {
+  start: 'start',
+  heartbeat: 'heartbeat',
+  pause: 'pause',
+  stop: 'stop',
+} as const;
+
+export interface RoomListeningInput {
+  /**
+     * @minLength 8
+     * @maxLength 80
+     */
+  captureId: string;
+  action: RoomListeningInputAction;
+}
+
+export interface RoomAudioInput {
+  /**
+     * @minLength 8
+     * @maxLength 80
+     */
+  captureId: string;
+  /** @minimum 0 */
+  sequence: number;
+  /** @minimum 0 */
+  stage: number;
+  /**
+     * @minLength 60
+     * @maxLength 1400000
+     */
+  audioBase64: string;
+  interventionId?: string;
 }
 
 export interface RoomAudioResult {
@@ -435,4 +678,38 @@ export interface InterventionReview {
 export interface HealthStatus {
   status: string;
 }
+
+export type BrowseLibraryParams = {
+/**
+ * Omit for all sessions; unassigned for General
+ */
+organizationId?: string;
+/**
+ * @maxLength 200
+ */
+q?: string;
+/**
+ * @maxLength 40
+ */
+tag?: string;
+status?: BrowseLibraryStatus;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 50
+ */
+pageSize?: number;
+};
+
+export type BrowseLibraryStatus = typeof BrowseLibraryStatus[keyof typeof BrowseLibraryStatus];
+
+
+export const BrowseLibraryStatus = {
+  active: 'active',
+  completed: 'completed',
+  draft: 'draft',
+} as const;
 

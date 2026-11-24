@@ -11,6 +11,66 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /organizations:
+    get:
+      operationId: listOrganizations
+      responses:
+        "200":
+          description: Organization groups
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Organization"}}
+    post:
+      operationId: createOrganization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OrganizationInput"}
+      responses:
+        "201":
+          description: Organization created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Organization"}
+  /organizations/{organizationId}:
+    parameters:
+      - {name: organizationId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getOrganization
+      responses:
+        "200":
+          description: Organization with saved knowledge summary
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Organization"}
+  /organizations/{organizationId}/summary:
+    parameters:
+      - {name: organizationId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: generateOrganizationSummary
+      responses:
+        "200":
+          description: Saved organization knowledge
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Organization"}
+  /library:
+    get:
+      operationId: browseLibrary
+      parameters:
+        - {name: organizationId, in: query, schema: {type: string}, description: "Omit for all sessions; unassigned for General"}
+        - {name: q, in: query, schema: {type: string, maxLength: 200}}
+        - {name: tag, in: query, schema: {type: string, maxLength: 40}}
+        - {name: status, in: query, schema: {type: string, enum: [active, completed, draft]}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: pageSize, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 12}}
+      responses:
+        "200":
+          description: Searchable complete workshop library
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/WorkshopLibrary"}
   /workshops:
     get:
       operationId: listWorkshops
@@ -126,6 +186,16 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workshop"}
+    delete:
+      operationId: deleteWorkshop
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkshopDeletion"}
+      responses:
+        "204":
+          description: Workshop and embedded content permanently deleted
     patch:
       operationId: updateWorkshop
       requestBody:
@@ -168,6 +238,73 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/imports:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: importRoomNotes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MeetingNotesInput"}
+      responses:
+        "201":
+          description: External transcript preserved as ordered room contributions
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/coach:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: updateRoomCoach
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CoachSettingsInput"}
+      responses:
+        "200":
+          description: Proactive coach preference persisted
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/coach/dismiss:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: dismissCoachNudge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/NudgeDismissal"}
+      responses:
+        "200":
+          description: Nudge dismissed without deleting source notes
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/outputs:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: generateWorkshopOutput
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OutputInput"}
+      responses:
+        "200":
+          description: A separately saved format-specific workshop output
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SavedOutput"}
   /workshops/{code}/rooms/{roomId}/listening:
     parameters:
       - {name: code, in: path, required: true, schema: {type: string}}
@@ -239,6 +376,167 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    OrganizationInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        description: {type: string, maxLength: 2000}
+    Organization:
+      type: object
+      required: [id, name, description, createdAt, workshopCount]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        createdAt: {type: string}
+        workshopCount: {type: integer}
+        summary: {$ref: "#/components/schemas/OrganizationSummary"}
+    OrganizationEvidence:
+      type: object
+      required: [workshopCode, workshopTitle, roomId, submissionId, quote]
+      properties:
+        workshopCode: {type: string}
+        workshopTitle: {type: string}
+        roomId: {type: string}
+        submissionId: {type: string}
+        quote: {type: string}
+    OrganizationFinding:
+      type: object
+      required: [title, body, evidence]
+      properties:
+        title: {type: string}
+        body: {type: string}
+        evidence: {type: array, items: {$ref: "#/components/schemas/OrganizationEvidence"}}
+    OrganizationSummary:
+      type: object
+      required: [title, overview, recurringThemes, openGaps, decisionsIdeas, evolution, limitations, generatedAt, source, fingerprint, workshopCodes, stale]
+      properties:
+        title: {type: string}
+        overview: {type: string}
+        recurringThemes: {type: array, items: {$ref: "#/components/schemas/OrganizationFinding"}}
+        openGaps: {type: array, items: {$ref: "#/components/schemas/OrganizationFinding"}}
+        decisionsIdeas: {type: array, items: {$ref: "#/components/schemas/OrganizationFinding"}}
+        evolution: {type: array, items: {$ref: "#/components/schemas/OrganizationFinding"}}
+        limitations: {type: array, items: {type: string}}
+        generatedAt: {type: string}
+        source: {type: string}
+        fingerprint: {type: string}
+        workshopCodes: {type: array, items: {type: string}}
+        stale: {type: boolean}
+    WorkshopLibrary:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/Workshop"}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    WorkshopDeletion:
+      type: object
+      required: [confirmCode]
+      properties:
+        confirmCode: {type: string}
+    MeetingNotesInput:
+      type: object
+      required: [content, importId]
+      properties:
+        content: {type: string, minLength: 1, maxLength: 60000}
+        sourceLabel: {type: string, maxLength: 120}
+        importId: {type: string, minLength: 8, maxLength: 80}
+        interventionId: {type: string}
+    CoachSettingsInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
+    NudgeDismissal:
+      type: object
+      required: [nudgeId]
+      properties:
+        nudgeId: {type: string}
+    CoachNudge:
+      type: object
+      required: [id, title, preview, question, rationale, category, source, evidence, createdAt, fingerprint]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        preview: {type: string}
+        question: {type: string}
+        rationale: {type: string}
+        category: {type: string, enum: [new-input, drift, repetition, assumption, missing-angle]}
+        source: {type: string}
+        evidence: {type: array, items: {$ref: "#/components/schemas/EvidenceRef"}}
+        createdAt: {type: string}
+        dismissedAt: {type: string}
+        fingerprint: {type: string}
+        stale: {type: boolean}
+    RoomCoachState:
+      type: object
+      required: [enabled, status]
+      properties:
+        enabled: {type: boolean}
+        status: {type: string, enum: [idle, pending, analyzing, raised, dismissed, error]}
+        nudge: {$ref: "#/components/schemas/CoachNudge"}
+        pendingFingerprint: {type: string}
+        lastFingerprint: {type: string}
+        dueAt: {type: string}
+        lastStartedAt: {type: string}
+        checkedAt: {type: string}
+        jobId: {type: string}
+        error: {type: string}
+    OutputFormat:
+      type: string
+      enum: [adaptive, standard, meeting-minutes, technical-docs, flowchart]
+    OutputInput:
+      type: object
+      required: [format]
+      properties:
+        format: {$ref: "#/components/schemas/OutputFormat"}
+    OutputDocument:
+      type: object
+      required: [title, executiveSummary, sections, nextSteps, limitations]
+      properties:
+        title: {type: string}
+        executiveSummary: {type: string}
+        sections: {type: array, items: {$ref: "#/components/schemas/ReportSection"}}
+        nextSteps: {type: array, items: {$ref: "#/components/schemas/ReportNextStep"}}
+        limitations: {type: array, items: {type: string}}
+    FlowNode:
+      type: object
+      required: [id, label, detail, evidence]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        detail: {type: string}
+        evidence: {type: array, items: {$ref: "#/components/schemas/EvidenceRef"}}
+    FlowEdge:
+      type: object
+      required: [from, to, label]
+      properties:
+        from: {type: string}
+        to: {type: string}
+        label: {type: string}
+    BrainstormFlowchart:
+      type: object
+      required: [nodes, edges]
+      properties:
+        nodes: {type: array, items: {$ref: "#/components/schemas/FlowNode"}}
+        edges: {type: array, items: {$ref: "#/components/schemas/FlowEdge"}}
+    SavedOutput:
+      type: object
+      required: [id, format, source, fingerprint, generatedAt, submissionCount, stale]
+      properties:
+        id: {type: string}
+        format: {$ref: "#/components/schemas/OutputFormat"}
+        source: {type: string}
+        fingerprint: {type: string}
+        generatedAt: {type: string}
+        submissionCount: {type: integer}
+        stale: {type: boolean}
+        analysis: {$ref: "#/components/schemas/Synthesis"}
+        document: {$ref: "#/components/schemas/OutputDocument"}
+        flowchart: {$ref: "#/components/schemas/BrainstormFlowchart"}
     WorkshopInput:
       type: object
       required: [title, topic, persona, roomCount, stages]
@@ -252,11 +550,17 @@ components:
         context: {type: string, maxLength: 12000}
         successCriteria: {type: string, maxLength: 2000}
         reportFormat: {type: string, enum: [auto, brainstorm, decision, research, action-plan, validation-brief]}
+        organizationId: {type: [string, "null"]}
+        tags: {type: array, maxItems: 20, items: {type: string, minLength: 1, maxLength: 40}}
+        status: {type: string, enum: [active, completed, draft]}
     WorkshopUpdate:
       type: object
       properties:
         advanceStage: {type: boolean}
         curveball: {type: string, minLength: 1, maxLength: 2000}
+        organizationId: {type: [string, "null"]}
+        tags: {type: array, maxItems: 20, items: {type: string, minLength: 1, maxLength: 40}}
+        status: {type: string, enum: [active, completed, draft]}
     SubmissionInput:
       type: object
       required: [content]
@@ -280,6 +584,10 @@ components:
         interventionId: {type: string}
         captureId: {type: string}
         audioSequence: {type: integer}
+        sourceLabel: {type: string}
+        importId: {type: string}
+        importPart: {type: integer}
+        importParts: {type: integer}
     FacilitationNote:
       type: object
       required: [summary, coaching, questions, keyPoints, stage, source, createdAt]
@@ -301,6 +609,7 @@ components:
         notes: {type: array, items: {$ref: "#/components/schemas/FacilitationNote"}}
         listening: {$ref: "#/components/schemas/RoomListening"}
         audioReceipts: {type: array, items: {$ref: "#/components/schemas/AudioReceipt"}}
+        coach: {$ref: "#/components/schemas/RoomCoachState"}
     RoomListeningInput:
       type: object
       required: [captureId, action]
@@ -540,6 +849,10 @@ components:
         context: {type: string}
         successCriteria: {type: string}
         reportFormat: {type: string, enum: [auto, brainstorm, decision, research, action-plan, validation-brief]}
+        organizationId: {type: [string, "null"]}
+        tags: {type: array, items: {type: string}}
+        status: {type: string, enum: [active, completed, draft]}
+        outputs: {type: array, items: {$ref: "#/components/schemas/SavedOutput"}}
         lensScan: {$ref: "#/components/schemas/LensScan"}
         interventions: {type: array, items: {$ref: "#/components/schemas/Intervention"}}
         createdAt: {type: string}

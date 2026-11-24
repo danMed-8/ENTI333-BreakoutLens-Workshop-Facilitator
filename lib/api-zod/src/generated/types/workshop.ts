@@ -11,9 +11,11 @@ import type { DemoSession } from './demoSession';
 import type { Intervention } from './intervention';
 import type { LensScan } from './lensScan';
 import type { Room } from './room';
+import type { SavedOutput } from './savedOutput';
 import type { Synthesis } from './synthesis';
 import type { WorkshopPlaybook } from './workshopPlaybook';
 import type { WorkshopReportFormat } from './workshopReportFormat';
+import type { WorkshopStatus } from './workshopStatus';
 
 export interface Workshop {
   id: string;
@@ -32,6 +34,11 @@ export interface Workshop {
   context?: string;
   successCriteria?: string;
   reportFormat?: WorkshopReportFormat;
+  /** @nullable */
+  organizationId?: string | null;
+  tags?: string[];
+  status?: WorkshopStatus;
+  outputs?: SavedOutput[];
   lensScan?: LensScan;
   interventions?: Intervention[];
   createdAt: string;

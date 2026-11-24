@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { Synthesis, Workshop, Insight, EvidenceRef, Submission, LensFindingCategory, WorkshopPlaybook, WorkshopInputReportFormat, Room } from "@workspace/api-client-react";
+import type { Synthesis, Workshop, Insight, EvidenceRef, Submission, LensFindingCategory, WorkshopPlaybook, WorkshopInputReportFormat, Room, OutputFormat, SavedOutput, OutputDocument, BrainstormFlowchart } from "@workspace/api-client-react";
 
 export const ROOM_HUES = ["12 82% 56%", "174 52% 34%", "44 90% 46%", "222 52% 34%", "330 52% 50%", "96 40% 38%"];
 export const roomColor = (i: number) => `hsl(${ROOM_HUES[i % ROOM_HUES.length]})`;
@@ -198,3 +198,96 @@ export function synthesisMarkdown(w: Workshop, s: Synthesis) {
   }).join("\n"));
   return out.join("\n\n");
 }
+
+/* ---------- Saved outputs, export and flowchart helpers ---------- */
+export const OUTPUT_FORMATS: { id: OutputFormat; label: string; hint: string }[] = [
+  { id: "adaptive", label: "Adaptive", hint: "Shaped to what this session was for." },
+  { id: "standard", label: "Standard Workshop & Gap Summary", hint: "Themes, tensions, gaps and debrief prompts." },
+  { id: "meeting-minutes", label: "Meeting Minutes", hint: "What was discussed, decided and who might follow up." },
+  { id: "technical-docs", label: "Technical Documentation", hint: "Structured notes on requirements, constraints and open questions." },
+  { id: "flowchart", label: "Brainstorming Flowchart", hint: "How ideas branch and connect, as a diagram." },
+];
+export const outputLabel = (f?: string) => OUTPUT_FORMATS.find((x) => x.id === f)?.label ?? "Summary";
+export const isOutputFormat = (f: string | null | undefined): f is OutputFormat => !!f && OUTPUT_FORMATS.some((x) => x.id === f);
+
+export function downloadText(filename: string, text: string, type = "text/markdown") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const evMd = (w: Workshop, refs?: EvidenceRef[]) => refs?.length ? "\n" + refs.map((r) => `  - ${roomName(w, r.roomId)}: "${r.quote}" (${absUrl(subPath(w.code, r.roomId, r.submissionId))})`).join("\n") : "";
+
+export function documentMarkdown(w: Workshop, o: SavedOutput, d: OutputDocument) {
+  const out = [`# ${w.title} — ${d.title}`, `Format: ${outputLabel(o.format)} · Source: ${isAI(o.source) ? "AI" : "Rule-based"} (${o.source}) · ${o.submissionCount} notes · Generated ${new Date(o.generatedAt).toLocaleString()}`, `## Summary\n\n${d.executiveSummary}`];
+  d.sections.forEach((s) => out.push(`## ${s.heading}\n\n${s.body}${s.evidence.length ? `\n\nEvidence:${evMd(w, s.evidence)}` : ""}`));
+  out.push(`## Next steps\n\n_Owners are proposed, not agreed._\n\n` + (d.nextSteps.length ? d.nextSteps.map((n, i) => `${i + 1}. ${n.action}\n   - Proposed owner: ${n.owner}\n   - Timeframe: ${n.timeframe}${n.evidence.length ? `\n   - Evidence:${evMd(w, n.evidence)}` : ""}`).join("\n") : "_None proposed._"));
+  if (d.limitations.length) out.push(`## Limitations\n\n` + d.limitations.map((l) => `- ${l}`).join("\n"));
+  return out.join("\n\n");
+}
+
+export function flowchartMarkdown(w: Workshop, o: SavedOutput) {
+  const f = o.flowchart; const d = o.document;
+  const label = new Map(f?.nodes.map((n) => [n.id, n.label]) ?? []);
+  const out = [`# ${w.title} — ${d?.title ?? "Brainstorming flowchart"}`, `Source: ${isAI(o.source) ? "AI" : "Rule-based"} (${o.source}) · ${o.submissionCount} notes · Generated ${new Date(o.generatedAt).toLocaleString()}`];
+  if (d?.executiveSummary) out.push(d.executiveSummary);
+  if (f) {
+    out.push(`## Ideas\n\n` + f.nodes.map((n) => `### ${n.label}\n${n.detail}${n.evidence.length ? `\n\nEvidence:${evMd(w, n.evidence)}` : ""}`).join("\n\n"));
+    out.push(`## Connections\n\n` + (f.edges.length ? f.edges.map((e) => `- ${label.get(e.from) ?? e.from} -> ${label.get(e.to) ?? e.to}${e.label ? ` (${e.label})` : ""}`).join("\n") : "_None._"));
+  }
+  if (d?.sections.length) d.sections.forEach((s) => out.push(`## ${s.heading}\n\n${s.body}`));
+  if (d?.limitations.length) out.push(`## Limitations\n\n` + d.limitations.map((l) => `- ${l}`).join("\n"));
+  return out.join("\n\n");
+}
+
+export function outputMarkdown(w: Workshop, o: SavedOutput) {
+  if (o.format === "flowchart") return flowchartMarkdown(w, o);
+  if (o.document) return documentMarkdown(w, o, o.document);
+  if (o.analysis) return synthesisMarkdown(w, o.analysis);
+  return `# ${w.title}\n\nNo content in this output.`;
+}
+
+export type FlowLayout = { w: number; h: number; nodes: { id: string; x: number; y: number; lines: string[]; level: number }[]; edges: { from: string; to: string; label: string; d: string; lx: number; ly: number }[] };
+export const FLOW_NODE_W = 200, FLOW_NODE_H = 76;
+export function wrapLabel(t: string, max = 24, lines = 3) {
+  const words = t.split(/\s+/).filter(Boolean); const out: string[] = []; let cur = "";
+  for (const wd of words) { if ((cur + " " + wd).trim().length > max && cur) { out.push(cur); cur = wd; } else cur = (cur + " " + wd).trim(); }
+  if (cur) out.push(cur);
+  if (out.length > lines) { const k = out.slice(0, lines); k[lines - 1] = k[lines - 1].slice(0, max - 3) + "..."; return k; }
+  return out.map((l) => (l.length > max ? l.slice(0, max - 3) + "..." : l));
+}
+export function layoutFlowchart(f: BrainstormFlowchart): FlowLayout {
+  const nodes = f.nodes.slice(0, 14); const ids = new Set(nodes.map((n) => n.id));
+  const edges = f.edges.filter((e) => ids.has(e.from) && ids.has(e.to) && e.from !== e.to);
+  const level = new Map<string, number>(nodes.map((n) => [n.id, 0]));
+  for (let i = 0; i < nodes.length; i++) for (const e of edges) { const l = (level.get(e.from) ?? 0) + 1; if (l > (level.get(e.to) ?? 0) && l < nodes.length) level.set(e.to, l); }
+  const rows: string[][] = [];
+  nodes.forEach((n) => { const l = level.get(n.id) ?? 0; (rows[l] ??= []).push(n.id); });
+  const compact = rows.filter(Boolean);
+  const gx = 36, gy = 70, pad = 24;
+  const maxRow = Math.max(1, ...compact.map((r) => r.length));
+  const W = pad * 2 + maxRow * FLOW_NODE_W + (maxRow - 1) * gx;
+  const pos = new Map<string, { x: number; y: number; level: number }>();
+  compact.forEach((r, li) => { const rw = r.length * FLOW_NODE_W + (r.length - 1) * gx; const x0 = (W - rw) / 2; r.forEach((id, i) => pos.set(id, { x: x0 + i * (FLOW_NODE_W + gx), y: pad + li * (FLOW_NODE_H + gy), level: li })); });
+  const H = pad * 2 + compact.length * FLOW_NODE_H + (compact.length - 1) * gy;
+  return {
+    w: W, h: H,
+    nodes: nodes.map((n) => ({ id: n.id, ...pos.get(n.id)!, lines: wrapLabel(n.label) })),
+    edges: edges.map((e) => {
+      const a = pos.get(e.from)!, b = pos.get(e.to)!;
+      const x1 = a.x + FLOW_NODE_W / 2, y1 = a.y + FLOW_NODE_H, x2 = b.x + FLOW_NODE_W / 2, y2 = b.y;
+      const up = y2 <= y1; const my = up ? Math.max(y1, y2 + FLOW_NODE_H) + 30 : (y1 + y2) / 2;
+      const d = up ? `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2 + FLOW_NODE_H}` : `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2 - 6}`;
+      return { from: e.from, to: e.to, label: e.label, d, lx: (x1 + x2) / 2, ly: my };
+    }),
+  };
+}
+export function serializeSvg(svg: SVGSVGElement) {
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.removeAttribute("class");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n` + new XMLSerializer().serializeToString(clone);
+}
+export const isExternal = (s?: Pick<Submission, "source">) => !!s && s.source === "external";
+export const newImportId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `imp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+export const clearLastContextFor = (code: string) => { const l = getLastContext(); if (l && l.code === code) { ls.set("bl.last", "null");window.dispatchEvent(new Event("bl-context-changed")); } };

@@ -7,6 +7,7 @@
  */
 import type { AudioReceipt } from './audioReceipt';
 import type { FacilitationNote } from './facilitationNote';
+import type { RoomCoachState } from './roomCoachState';
 import type { RoomListening } from './roomListening';
 import type { Submission } from './submission';
 
@@ -17,4 +18,5 @@ export interface Room {
   notes: FacilitationNote[];
   listening?: RoomListening;
   audioReceipts?: AudioReceipt[];
+  coach?: RoomCoachState;
 }

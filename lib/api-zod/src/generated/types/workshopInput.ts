@@ -7,6 +7,7 @@
  */
 import type { WorkshopInputPlaybook } from './workshopInputPlaybook';
 import type { WorkshopInputReportFormat } from './workshopInputReportFormat';
+import type { WorkshopInputStatus } from './workshopInputStatus';
 
 export interface WorkshopInput {
   /**
@@ -42,4 +43,13 @@ export interface WorkshopInput {
   /** @maxLength 2000 */
   successCriteria?: string;
   reportFormat?: WorkshopInputReportFormat;
+  /** @nullable */
+  organizationId?: string | null;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  tags?: string[];
+  status?: WorkshopInputStatus;
 }

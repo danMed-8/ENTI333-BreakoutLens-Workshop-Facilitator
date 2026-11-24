@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { WorkshopUpdateStatus } from './workshopUpdateStatus';
 
 export interface WorkshopUpdate {
   advanceStage?: boolean;
@@ -13,4 +14,13 @@ export interface WorkshopUpdate {
      * @maxLength 2000
      */
   curveball?: string;
+  /** @nullable */
+  organizationId?: string | null;
+  /**
+     * @maxItems 20
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  tags?: string[];
+  status?: WorkshopUpdateStatus;
 }

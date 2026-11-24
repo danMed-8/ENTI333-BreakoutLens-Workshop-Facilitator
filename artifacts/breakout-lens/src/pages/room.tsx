@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { Send, Sparkles, Loader2, Zap, HelpCircle, Target, User, CornerDownRight, MessageSquareReply, Mic, Keyboard, ChevronDown } from "lucide-react";
+import { Send, Sparkles, Loader2, Zap, HelpCircle, Target, User, CornerDownRight, MessageSquareReply, Mic, Keyboard, ChevronDown, FileText, ClipboardPaste } from "lucide-react";
 import { useGetWorkshop, getGetWorkshopQueryKey, useSubmitIdea, useFacilitateRoom, getListWorkshopsQueryKey } from "@workspace/api-client-react";
 import type { Workshop, Submission } from "@workspace/api-client-react";
 import { SimBadge } from "@/components/evidence";
+import { CoachControls } from "@/components/coach-controls";
+import { ImportNotes } from "@/components/import-notes";
 import { apiErrorMessage } from "@/components/demo-panel";
 import { Shell, Skel, ErrorState, SourceBadge, btnPrimary, btnAccent, field } from "@/components/shell";
 import { WorkshopNav } from "@/components/workshop-nav";
 import { RoomListeningCard } from "@/components/room-listening";
 import { useRoomListening } from "@/hooks/use-room-listening";
-import { usePageTitle, getParticipantId, getName, setName, roomColor, timeAgo, setLastContext, stageGuidance, isSimulated, isVoice, subAnchor } from "@/lib/bl";
+import { usePageTitle, getParticipantId, getName, setName, roomColor, timeAgo, setLastContext, stageGuidance, isSimulated, isVoice, isExternal, subAnchor } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Room() {
@@ -21,7 +23,7 @@ export default function Room() {
 function RoomView({ code, roomId }: { code: string; roomId: string }) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const ws = useGetWorkshop(code, { query: { refetchInterval: 3000, queryKey: getGetWorkshopQueryKey(code) } });
+  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry:(failures,error)=>(error as {status?:number})?.status!==404&&failures<1, queryKey: getGetWorkshopQueryKey(code) } });
   const w = ws.data;
   const idx = w?.rooms.findIndex((r) => r.id === roomId) ?? -1;
   const room = w && idx >= 0 ? w.rooms[idx] : undefined;
@@ -35,6 +37,7 @@ function RoomView({ code, roomId }: { code: string; roomId: string }) {
   const submit = useSubmitIdea();
   const facilitate = useFacilitateRoom();
 
+  const [mode, setMode] = useState<"type" | "paste">("type");
   const [target, setTarget] = useState<string | null | undefined>(undefined);
   const [openStages, setOpenStages] = useState<Set<number>>(new Set());
   const [hash, setHash] = useState(() => window.location.hash);
@@ -69,8 +72,9 @@ function RoomView({ code, roomId }: { code: string; roomId: string }) {
   const color = roomColor(idx);
   const stageSubs = room.submissions.filter((s) => s.stage === w.currentStage);
   const note = [...room.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const typed = room.submissions.filter((s) => !isVoice(s));
-  const voiceN = room.submissions.length - typed.length;
+  const typed = room.submissions.filter((s) => !isVoice(s) && !isExternal(s));
+  const extN = room.submissions.filter(isExternal).length;
+  const voiceN = room.submissions.filter(isVoice).length;
   const counts = Object.values(typed.reduce<Record<string, { name: string; n: number; me: boolean }>>((acc, s) => {
     const k = s.participantId || `anon:${s.contributor}`;
     acc[k] ??= { name: s.contributor || "Anonymous", n: 0, me: s.participantId === pid };
@@ -83,12 +87,13 @@ function RoomView({ code, roomId }: { code: string; roomId: string }) {
   const row = (s: Submission, compact?: boolean) => {
     const q = s.interventionId ? qById.get(s.interventionId) : undefined;
     const voice = isVoice(s);
+    const ext = isExternal(s);
     return (
-      <div key={s.id} id={subAnchor(s.id)} className={`scroll-mt-24 ${compact ? "border-l-2 pl-3 rounded-r-lg" : `rise rounded-2xl p-4 ${voice ? "bg-card border-l-4" : "border border-dashed bg-background"}`}`} style={voice && !compact ? { borderLeftColor: color } : undefined} data-testid={`card-idea-${s.id}`}>
+      <div key={s.id} id={subAnchor(s.id)} className={`scroll-mt-24 ${compact ? "border-l-2 pl-3 rounded-r-lg" : `rise rounded-2xl p-4 ${voice ? "bg-card border-l-4" : ext ? "bg-secondary/50 border" : "border border-dashed bg-background"}`}`} style={voice && !compact ? { borderLeftColor: color } : undefined} data-testid={`card-idea-${s.id}`}>
         {q && <div className="mb-1.5 inline-flex items-center gap-1 rounded-md bg-accent/10 px-2 py-0.5 text-[11px] text-accent" data-testid={`label-responds-${s.id}`}><CornerDownRight className="h-3 w-3" />About: {short(q.question)}</div>}
         <p className={compact ? "text-sm whitespace-pre-line" : "text-[15px] leading-relaxed whitespace-pre-line"}>{s.content}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {voice ? <span className="inline-flex items-center gap-1" data-testid={`badge-voice-${s.id}`}><Mic className="h-3 w-3" />Room transcript</span> : <span className="inline-flex items-center gap-1"><Keyboard className="h-3 w-3" />Typed by {s.contributor || "Anonymous"}{s.participantId === pid && " (you)"}</span>}
+          {ext ? <span className="inline-flex items-center gap-1" data-testid={`badge-imported-${s.id}`}><FileText className="h-3 w-3" />Imported: {s.sourceLabel || "Call / meeting notes"}{s.importParts && s.importParts > 1 ? ` · part ${s.importPart ?? 1} of ${s.importParts}` : ""}</span> : voice ? <span className="inline-flex items-center gap-1" data-testid={`badge-voice-${s.id}`}><Mic className="h-3 w-3" />Room transcript</span> : <span className="inline-flex items-center gap-1"><Keyboard className="h-3 w-3" />Typed by {s.contributor || "Anonymous"}{s.participantId === pid && " (you)"}</span>}
           {isSimulated(s) && <SimBadge />}<span>· {timeAgo(s.createdAt)}</span>
         </div>
       </div>
@@ -164,8 +169,14 @@ function RoomView({ code, roomId }: { code: string; roomId: string }) {
           </section>
 
           <details className="group rounded-2xl border bg-card p-4" data-testid="details-type-note">
-            <summary className="cursor-pointer list-none flex items-center gap-2 text-sm font-medium"><Keyboard className="h-4 w-4" />Type a note instead<span className="text-xs font-normal text-muted-foreground">optional</span><ChevronDown className="ml-auto h-4 w-4 transition-transform group-open:rotate-180" /></summary>
-            <form className="mt-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <summary className="cursor-pointer list-none flex items-center gap-2 text-sm font-medium"><Keyboard className="h-4 w-4" />Type or paste notes<span className="text-xs font-normal text-muted-foreground">optional</span><ChevronDown className="ml-auto h-4 w-4 transition-transform group-open:rotate-180" /></summary>
+            <div className="mt-3 inline-flex rounded-xl bg-secondary p-1" role="tablist">
+              <button type="button" role="tab" aria-selected={mode === "type"} onClick={() => setMode("type")} className={((on: boolean) => `press inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${on ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`)(mode === "type")} data-testid="tab-mode-type"><Keyboard className="h-3.5 w-3.5" />Type a note</button>
+              <button type="button" role="tab" aria-selected={mode === "paste"} onClick={() => setMode("paste")} className={((on: boolean) => `press inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${on ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`)(mode === "paste")} data-testid="tab-mode-paste"><ClipboardPaste className="h-3.5 w-3.5" />Paste Call / Meeting Notes</button>
+            </div>
+            <div className="mt-3">
+            {mode === "type" ? (
+            <form onSubmit={(e) => { e.preventDefault(); send(); }}>
               <textarea aria-label="Note" data-testid="input-idea" rows={3} maxLength={5000} value={content} onChange={(e) => setContent(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }}
                 placeholder={activeQ ? `About: ${activeQ.question}` : `A thought for "${w.stages[w.currentStage]}"`} className={`${field} resize-none text-base`} />
@@ -176,6 +187,8 @@ function RoomView({ code, roomId }: { code: string; roomId: string }) {
                 <button data-testid="button-submit-idea" disabled={!content.trim() || submit.isPending} className={`${btnPrimary} ml-auto`}>{submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Add note</button>
               </div>
             </form>
+            ) : <ImportNotes code={code} roomId={roomId} interventionId={activeTarget ?? undefined} questionLabel={activeQ ? short(activeQ.question, 60) : undefined} onUpdate={apply} />}
+            </div>
           </details>
 
           {w.stages.map((st, si) => {
@@ -194,11 +207,12 @@ function RoomView({ code, roomId }: { code: string; roomId: string }) {
         <aside className="space-y-4 lg:sticky lg:top-20 self-start" id="coach">
           <div className="rounded-3xl bg-primary text-primary-foreground p-5" data-testid="panel-coach">
             <div className="flex items-center gap-2 font-display text-lg font-bold"><Sparkles className="h-4 w-4 text-accent" />Coach</div>
-            <p className="text-xs opacity-70 mt-0.5">Reads this room's notes and offers a nudge. Only when you ask.</p>
+            <p className="text-xs opacity-70 mt-0.5">Reads this room's notes and offers a nudge when you ask.</p>
             <button data-testid="button-facilitate" disabled={facilitate.isPending || room.submissions.length === 0} className={`${btnAccent} w-full py-3 mt-4`} onClick={askCoach}>
               {facilitate.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{facilitate.isPending ? "Reading the room..." : note ? "Ask again" : "Ask the coach"}
             </button>
             {room.submissions.length === 0 && <p className="text-xs opacity-70 mt-2 text-center">The coach needs something to read first.</p>}
+            <div className="mt-4 border-t border-primary-foreground/15 pt-4"><CoachControls w={w} room={room} onUpdate={apply} tone="dark" /></div>
             {coachErr && <p role="alert" className="mt-3 rounded-xl bg-primary-foreground/10 p-2.5 text-sm" data-testid="error-coach">{coachErr}</p>}
             {facilitate.isPending && <div className="mt-4 space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-3 rounded bg-primary-foreground/15 animate-pulse" style={{ width: `${90 - i * 18}%` }} />)}</div>}
             {!facilitate.isPending && note && (
@@ -216,6 +230,7 @@ function RoomView({ code, roomId }: { code: string; roomId: string }) {
           <details className="rounded-2xl border bg-card p-4 text-sm" data-testid="details-participation">
             <summary className="cursor-pointer font-medium">Participation</summary>
             <p className="mt-2 text-xs text-muted-foreground">{voiceN} transcript segment{voiceN === 1 ? "" : "s"} from the room microphone (one shared source, speakers not identified).</p>
+            {extN > 0 && <p className="mt-1 text-xs text-muted-foreground">{extN} imported part{extN === 1 ? "" : "s"} from pasted call or meeting notes. Not voice, and names in them are not verified identities.</p>}
             <div className="mt-3 space-y-1.5" data-testid="list-participation">
               {counts.length === 0 ? <p className="text-xs text-muted-foreground">No typed notes yet.</p> : counts.map((c, i) => <div key={i} className="flex justify-between"><span>{c.name}{c.me && <span className="text-muted-foreground"> (you)</span>}</span><span className="font-mono">{c.n}</span></div>)}
             </div>

@@ -1,16 +1,18 @@
 import { useEffect } from "react";
-import { Link, useParams } from "wouter";
+import { Flowchart } from "@/components/flowchart";
+import { Link, useParams, useSearch, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
+import { invalidateKnowledge } from "@/components/session-meta";
 import { Download, Loader2, Sparkles, MessageCircleQuestion, Printer, ArrowRight, ChevronDown, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
-import { useGetWorkshop, getGetWorkshopQueryKey, useGenerateSynthesis, getListWorkshopsQueryKey } from "@workspace/api-client-react";
-import type { Insight, Workshop } from "@workspace/api-client-react";
+import { useGetWorkshop, getGetWorkshopQueryKey, useGenerateWorkshopOutput } from "@workspace/api-client-react";
+import type { Insight, Workshop, Synthesis, SavedOutput, OutputDocument, OutputFormat } from "@workspace/api-client-react";
 import { EvidenceToggle, EvidenceList, SimBadge } from "@/components/evidence";
 import { STATUS_META } from "@/components/interventions-panel";
 import { apiErrorMessage } from "@/components/demo-panel";
 import { Shell, Skel, ErrorState, SourceBadge, CopyButton, btnAccent, btnGhost, btnPrimary } from "@/components/shell";
 import { WorkshopNav } from "@/components/workshop-nav";
-import { usePageTitle, synthesisMarkdown, roomColor, totalSubs, findSubmission, responsesFor, roomName, roomIndex, isSimulated, formatLabel } from "@/lib/bl";
+import { usePageTitle, synthesisMarkdown, roomColor, totalSubs, findSubmission, responsesFor, roomName, roomIndex, isSimulated, formatLabel, OUTPUT_FORMATS, outputLabel, isOutputFormat, outputMarkdown, downloadText } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
 
 function More({ title, count, children, id }: { title: string; count?: number; children: ReactNode; id: string }) {
@@ -39,86 +41,15 @@ function Insights({ items, tone, w }: { items: Insight[]; tone: string; w: Works
   );
 }
 
-export default function SynthesisPage() {
-  const { code = "" } = useParams();
-  const qc = useQueryClient();
-  const { toast } = useToast();
-  const ws = useGetWorkshop(code, { query: { refetchInterval: 3000, queryKey: getGetWorkshopQueryKey(code) } });
-  const w = ws.data;
-  usePageTitle(w ? `Summary · ${w.title}` : "Summary", "A summary across every room, shaped to the session's purpose.");
-  const gen = useGenerateSynthesis();
-  const run = () => gen.mutate({ code }, {
-    onSuccess: (s) => { qc.setQueryData(getGetWorkshopQueryKey(code), (o: Workshop | undefined) => (o ? { ...o, synthesis: s } : o)); qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() }); qc.invalidateQueries({ queryKey: getGetWorkshopQueryKey(code) }); toast({ title: "Summary ready" }); },
-    onError: (e) => toast({ title: "Summary failed", description: apiErrorMessage(e, "Try again."), variant: "destructive" }),
-  });
-
-  useEffect(() => {
-    const opened: HTMLDetailsElement[] = [];
-    const before = () => document.querySelectorAll("details").forEach((d) => { if (!d.open) { d.open = true; opened.push(d); } });
-    const after = () => { opened.forEach((d) => (d.open = false)); opened.length = 0; };
-    window.addEventListener("beforeprint", before); window.addEventListener("afterprint", after);
-    return () => { window.removeEventListener("beforeprint", before); window.removeEventListener("afterprint", after); };
-  }, []);
-
-  if (ws.isLoading) return <Shell><Skel className="h-12 w-64" /><Skel className="mt-6 h-40" /><Skel className="mt-4 h-64" /></Shell>;
-  if (ws.isError || !w) return <Shell><ErrorState title="Session not found" onRetry={() => ws.refetch()} /></Shell>;
-  const s = w.synthesis;
-  const total = totalSubs(w);
-  const md = s ? synthesisMarkdown(w, s) : "";
-  const rp = s?.report;
-  const b = rp ? undefined : s?.validationBrief;
+function AdaptiveBody({ w, s }: { w: Workshop; s: Synthesis }) {
+  const rp = s.report;
+  const b = rp ? undefined : s.validationBrief;
   const ivs = w.interventions ?? [];
-  const newSince = s ? total - s.submissionCount : 0;
-  const stale = !!s && (s.stale || newSince !== 0);
   const sim = w.rooms.reduce((a, r) => a + r.submissions.filter(isSimulated).length, 0);
   const lims = [...(rp ? rp.limitations : b?.limitations ?? [])];
   if (sim) lims.push(`${sim} contribution${sim === 1 ? "" : "s"} came from simulated participants, not real people.`);
   if (w.context) lims.push("Background material was pasted by the organizer and has not been independently verified.");
-
-  const download = () => {
-    try {
-      const url = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
-      const a = document.createElement("a"); a.href = url; a.download = `breakoutlens-${w.code}-summary.md`; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast({ title: "Markdown downloaded" });
-    } catch { toast({ title: "Download failed", variant: "destructive" }); }
-  };
-
   return (
-    <Shell>
-      <WorkshopNav w={w} active="summary" />
-      <header className="rise flex flex-wrap items-end gap-4">
-        <div className="flex-1 min-w-[240px]">
-          <div className="text-xs font-mono uppercase tracking-widest text-accent">{rp ? formatLabel(rp.format) : b ? "Validation brief" : "Summary"}</div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold mt-1" data-testid="text-report-title">{rp?.title ?? w.title}</h1>
-          {s && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><SourceBadge source={s.source} /><span>{s.submissionCount} notes · {new Date(s.generatedAt).toLocaleString()}</span></div>}
-        </div>
-        <div className="no-print flex flex-wrap gap-2">
-          {s && <button data-testid="button-print" onClick={() => window.print()} className={btnGhost}><Printer className="h-4 w-4" />Print</button>}
-          {s && <CopyButton text={md} label="Copy" testId="button-copy-markdown" className="py-2.5 rounded-xl" />}
-          {s && <button data-testid="button-download-markdown" onClick={download} className={btnGhost}><Download className="h-4 w-4" />.md</button>}
-          <button data-testid="button-generate-synthesis" onClick={run} disabled={gen.isPending || total === 0} className={btnAccent}>{gen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{s ? "Regenerate" : "Summarise rooms"}</button>
-        </div>
-      </header>
-
-      {stale && !gen.isPending && (
-        <div className="no-print mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-sm" role="status" data-testid="status-report-stale">
-          <RefreshCw className="h-4 w-4 text-accent" />
-          <span className="flex-1">{newSince > 0 ? `${newSince} new note${newSince === 1 ? "" : "s"} since this summary.` : "The session changed since this summary."} This version is kept until you regenerate.</span>
-          <button onClick={run} className="text-sm font-medium text-accent hover:underline" data-testid="button-regenerate-stale">Regenerate</button>
-        </div>
-      )}
-
-      {gen.isPending && <div className="mt-8 space-y-4">{[0, 1, 2].map((i) => <Skel key={i} className="h-32" />)}</div>}
-      {!gen.isPending && !s && (
-        <div className="mt-10 rounded-3xl border border-dashed p-10 text-center" data-testid="state-empty-synthesis">
-          <h2 className="font-display text-2xl font-bold">No summary yet</h2>
-          <p className="text-muted-foreground mt-1">{total === 0 ? "The rooms need some conversation first." : `${total} notes are ready to be read across rooms.`}</p>
-          {total === 0 && <Link href={`/workshops/${w.code}`} className={`${btnPrimary} mt-4`}>Back to session</Link>}
-        </div>
-      )}
-
-      {!gen.isPending && s && (
         <div className="mt-8 space-y-8">
           {rp ? (
             <>
@@ -236,7 +167,164 @@ export default function SynthesisPage() {
             </More>}
           </div>
         </div>
+  );
+}
+
+function StandardBody({ w, s }: { w: Workshop; s: Synthesis }) {
+  return (
+    <div className="mt-8 space-y-10" data-testid="body-standard">
+      <section className="rise"><h2 className="font-display text-2xl font-bold border-b pb-2">Converging themes</h2><div className="mt-4"><Insights items={s.themes} tone="hsl(174 52% 34%)" w={w} /></div></section>
+      <section className="rise"><h2 className="font-display text-2xl font-bold border-b pb-2">Tensions and trade-offs</h2><div className="mt-4"><Insights items={s.tensions} tone="hsl(12 82% 56%)" w={w} /></div></section>
+      <section className="rise"><h2 className="font-display text-2xl font-bold border-b pb-2">Gaps and blind spots</h2><div className="mt-4"><Insights items={s.gaps} tone="hsl(44 90% 46%)" w={w} /></div></section>
+      <section className="rise"><h2 className="font-display text-2xl font-bold border-b pb-2">Debrief prompts</h2>
+        {s.debriefPrompts.length === 0 ? <p className="py-3 text-sm text-muted-foreground">None proposed.</p> : <ol className="mt-4 space-y-2">{s.debriefPrompts.map((p, i) => <li key={i} className="flex gap-2"><MessageCircleQuestion className="h-4 w-4 mt-1 shrink-0 text-accent" />{p}</li>)}</ol>}
+      </section>
+    </div>
+  );
+}
+
+function DocBody({ w, d, hideSteps }: { w: Workshop; d: OutputDocument; hideSteps?: boolean }) {
+  return (
+    <div className="mt-8 space-y-8" data-testid="body-document">
+      {d.executiveSummary && <section className="rise rounded-3xl bg-primary text-primary-foreground p-6 sm:p-8"><p className="text-lg leading-relaxed whitespace-pre-line" data-testid="text-executive-summary">{d.executiveSummary}</p></section>}
+      {d.sections.map((sec, i) => (
+        <section key={i} className="rise" data-testid={`section-doc-${i}`}>
+          <h2 className="font-display text-2xl font-bold border-b pb-2">{sec.heading}</h2>
+          <p className="mt-3 leading-relaxed whitespace-pre-line max-w-3xl">{sec.body}</p>
+          <EvidenceToggle w={w} refs={sec.evidence} />
+        </section>
+      ))}
+      {!hideSteps && <section className="rise" data-testid="section-next-steps">
+        <div className="flex flex-wrap items-baseline gap-3 border-b pb-2"><h2 className="font-display text-2xl font-bold">Next steps</h2><span className="text-xs text-muted-foreground">Owners are proposed, not agreed</span></div>
+        {d.nextSteps.length === 0 ? <p className="py-3 text-sm text-muted-foreground">No next steps proposed.</p> : (
+          <ol className="mt-3 space-y-2">{d.nextSteps.map((n, i) => (
+            <li key={i} className="rounded-2xl border bg-card p-4 flex gap-3" data-testid={`card-next-step-${i}`}>
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent/10 text-accent font-mono text-xs">{i + 1}</span>
+              <div className="min-w-0 flex-1"><p className="font-medium">{n.action}</p><p className="text-xs text-muted-foreground mt-0.5">Proposed owner: {n.owner} · {n.timeframe}</p><EvidenceToggle w={w} refs={n.evidence} /></div>
+            </li>
+          ))}</ol>
+        )}
+      </section>}
+      {d.limitations.length > 0 && <More id="doc-limitations" title="Limitations" count={d.limitations.length}><ul className="list-disc pl-5 space-y-1 text-sm">{d.limitations.map((l, i) => <li key={i}>{l}</li>)}</ul></More>}
+    </div>
+  );
+}
+
+const latest = (w: Workshop, f: OutputFormat): SavedOutput | undefined => [...(w.outputs ?? [])].filter((o) => o.format === f).sort((a, b) => b.generatedAt.localeCompare(a.generatedAt))[0];
+
+export default function SynthesisPage() {
+  const { code = "" } = useParams();
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const [, nav] = useLocation();
+  const fp = new URLSearchParams(useSearch()).get("format");
+  const fmt: OutputFormat = isOutputFormat(fp) ? fp : "adaptive";
+  const setFmt = (f: OutputFormat) => nav(`/workshops/${code}/synthesis?format=${f}`, { replace: true });
+  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry:(failures,error)=>(error as {status?:number})?.status!==404&&failures<1, queryKey: getGetWorkshopQueryKey(code) } });
+  const w = ws.data;
+  usePageTitle(w ? `Summary · ${w.title}` : "Summary", "A summary across every room, shaped to the session's purpose.");
+  const gen = useGenerateWorkshopOutput();
+  const pendingFmt = gen.isPending ? gen.variables?.data.format : undefined;
+  const run = () => gen.mutate({ code, data: { format: fmt } }, {
+    onSuccess: (o) => {
+      qc.setQueryData(getGetWorkshopQueryKey(code), (old: Workshop | undefined) => old ? { ...old, outputs: [...(old.outputs ?? []).filter((x) => x.format !== o.format), o], ...(o.format === "adaptive" && o.analysis ? { synthesis: o.analysis } : {}) } : old);
+      qc.invalidateQueries({ queryKey: getGetWorkshopQueryKey(code) });
+      invalidateKnowledge(qc);
+      toast({ title: `${outputLabel(o.format)} ready` });
+    },
+    onError: (e) => toast({ title: "Generation failed", description: apiErrorMessage(e, "Nothing was overwritten. Try again."), variant: "destructive" }),
+  });
+
+  useEffect(() => {
+    const opened: HTMLDetailsElement[] = [];
+    const before = () => document.querySelectorAll("details").forEach((d) => { if (!d.open) { d.open = true; opened.push(d); } });
+    const after = () => { opened.forEach((d) => (d.open = false)); opened.length = 0; };
+    window.addEventListener("beforeprint", before); window.addEventListener("afterprint", after);
+    return () => { window.removeEventListener("beforeprint", before); window.removeEventListener("afterprint", after); };
+  }, []);
+
+  if (ws.isLoading) return <Shell><Skel className="h-12 w-64" /><Skel className="mt-6 h-40" /><Skel className="mt-4 h-64" /></Shell>;
+  if (ws.isError || !w) return <Shell><ErrorState title="Session not found" onRetry={() => ws.refetch()} /></Shell>;
+
+  const total = totalSubs(w);
+  const saved = latest(w, fmt);
+  // Legacy w.synthesis (e.g. refreshed from the Session page) wins for Adaptive when it is newer.
+  const legacyNewer = fmt === "adaptive" && !!w.synthesis && (!saved || w.synthesis.generatedAt > saved.generatedAt);
+  const out = legacyNewer ? undefined : saved;
+  const legacy = legacyNewer ? w.synthesis : undefined;
+  const adaptiveS = fmt === "adaptive" ? out?.analysis ?? legacy : undefined;
+  const has = !!out || !!legacy;
+  const meta = out ?? (legacy ? { source: legacy.source, submissionCount: legacy.submissionCount, generatedAt: legacy.generatedAt, stale: !!legacy.stale } : undefined);
+  const newSince = meta ? total - meta.submissionCount : 0;
+  const stale = !!meta && (meta.stale || newSince !== 0);
+  const md = out ? outputMarkdown(w, out) : legacy ? synthesisMarkdown(w, legacy) : "";
+  const busy = pendingFmt === fmt;
+  const rp = adaptiveS?.report;
+  const kicker = fmt === "adaptive" ? (rp ? `Adaptive · ${formatLabel(rp.format)}` : adaptiveS?.validationBrief ? "Adaptive · Validation brief" : "Adaptive") : outputLabel(fmt);
+  const title = out?.document?.title ?? rp?.title ?? w.title;
+  const fname = `breakoutlens-${w.code}-${fmt}`;
+  const download = () => { try { downloadText(`${fname}.md`, md); toast({ title: "Markdown downloaded" }); } catch { toast({ title: "Download failed", variant: "destructive" }); } };
+
+  return (
+    <Shell>
+      <WorkshopNav w={w} active="summary" />
+
+      <div className="no-print -mx-1 px-1 mb-6 flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Output format" data-testid="tabs-output-format">
+        {OUTPUT_FORMATS.map((f) => {
+          const saved = !!latest(w, f.id) || (f.id === "adaptive" && !!w.synthesis);
+          return (
+            <button key={f.id} role="tab" aria-selected={fmt === f.id} title={f.hint} onClick={() => setFmt(f.id)} data-testid={`tab-format-${f.id}`}
+              className={`press shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${fmt === f.id ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-secondary"}`}>
+              {saved && <span className={`h-1.5 w-1.5 rounded-full ${fmt === f.id ? "bg-accent" : "bg-accent/70"}`} aria-label="saved" />}{f.label}{pendingFmt === f.id && <Loader2 className="h-3 w-3 animate-spin" />}
+            </button>
+          );
+        })}
+      </div>
+
+      <header className="rise flex flex-wrap items-end gap-4">
+        <div className="flex-1 min-w-[240px]">
+          <div className="text-xs font-mono uppercase tracking-widest text-accent" data-testid="text-output-format">{kicker}</div>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold mt-1" data-testid="text-report-title">{title}</h1>
+          {meta && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><SourceBadge source={meta.source} /><span>{meta.submissionCount} notes · {new Date(meta.generatedAt).toLocaleString()}</span></div>}
+        </div>
+        <div className="no-print flex flex-wrap gap-2">
+          {has && <button data-testid="button-print" onClick={() => window.print()} className={btnGhost}><Printer className="h-4 w-4" />Print</button>}
+          {has && <CopyButton text={md} label="Copy" testId="button-copy-markdown" className="py-2.5 rounded-xl" />}
+          {has && <button data-testid="button-download-markdown" onClick={download} className={btnGhost}><Download className="h-4 w-4" />.md</button>}
+          {has && <button data-testid="button-generate-synthesis" onClick={run} disabled={gen.isPending || total === 0} className={btnAccent}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Regenerate</button>}
+        </div>
+      </header>
+
+      {stale && !busy && (
+        <div className="no-print mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-sm" role="status" data-testid="status-report-stale">
+          <RefreshCw className="h-4 w-4 text-accent" />
+          <span className="flex-1">{newSince > 0 ? `${newSince} new note${newSince === 1 ? "" : "s"} since this version.` : "The session changed since this version."} It is kept until you regenerate.</span>
+          <button onClick={run} disabled={gen.isPending} className="text-sm font-medium text-accent hover:underline" data-testid="button-regenerate-stale">Regenerate</button>
+        </div>
       )}
+
+      {busy && <div className="mt-8 space-y-4">{[0, 1, 2].map((i) => <Skel key={i} className="h-32" />)}</div>}
+      {!busy && !has && (
+        <div className="mt-10 rounded-3xl border border-dashed p-10 text-center" data-testid="state-empty-synthesis">
+          <h2 className="font-display text-2xl font-bold">No {outputLabel(fmt)} yet</h2>
+          <p className="text-muted-foreground mt-1 max-w-md mx-auto">{total === 0 ? "The rooms need some conversation first." : `${OUTPUT_FORMATS.find((f) => f.id === fmt)?.hint} Built from ${total} notes across rooms. Other formats you have saved stay as they are.`}</p>
+          {total === 0 ? <Link href={`/workshops/${w.code}`} className={`${btnPrimary} mt-4`}>Back to session</Link>
+            : <button onClick={run} disabled={gen.isPending} className={`${btnAccent} mt-5`} data-testid="button-generate-output"><Sparkles className="h-4 w-4" />Generate {outputLabel(fmt)}</button>}
+          {pendingFmt && pendingFmt !== fmt && <p className="mt-3 text-xs text-muted-foreground">Another format is generating. Wait for it to finish.</p>}
+        </div>
+      )}
+
+      {!busy && fmt === "adaptive" && adaptiveS && <AdaptiveBody w={w} s={adaptiveS} />}
+      {!busy && fmt === "standard" && out?.analysis && <StandardBody w={w} s={out.analysis} />}
+      {!busy && (fmt === "meeting-minutes" || fmt === "technical-docs") && out?.document && <DocBody w={w} d={out.document} />}
+      {!busy && fmt === "flowchart" && out && (
+        <div className="mt-8 space-y-6">
+          {out.document?.executiveSummary && <p className="max-w-3xl text-lg leading-relaxed">{out.document.executiveSummary}</p>}
+          {out.flowchart ? <Flowchart w={w} f={out.flowchart} filename={fname} /> : <p className="text-sm text-muted-foreground">No diagram in this output.</p>}
+          {out.document && <DocBody w={w} d={{ ...out.document, executiveSummary: "" }} hideSteps={out.document.nextSteps.length === 0} />}
+        </div>
+      )}
+      {!busy && has && !adaptiveS && !out?.analysis && !out?.document && !out?.flowchart && <p className="mt-8 text-sm text-muted-foreground">This output is empty. Try regenerating.</p>}
     </Shell>
   );
 }

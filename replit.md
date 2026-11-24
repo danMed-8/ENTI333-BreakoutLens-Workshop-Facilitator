@@ -38,7 +38,9 @@ A voice-first workshop companion for any topic, with persistent transcripts and 
 
 ## Product
 
-Create sessions about any topic with 2–6 rooms, optional goals and background material, editable stages, expert-informed coach personas and join codes. Use one explicitly consented shared microphone per physical room or submit typed notes. Coaching remains on demand. Facilitators review cross-room findings, approve targeted questions, assess linked replies, advance stages, and export an adaptive brainstorming, decision, research, action-plan or validation report. Examples are optional, not topic restrictions.
+Create sessions about any topic with 2–6 rooms, optional goals and background material, editable stages, expert-informed coach personas and join codes. Use one explicitly consented shared microphone per physical room, typed notes, or previewed external meeting-note imports (60,000-character limit, losslessly split). On-request coaching remains available; proactive hand-raises are explicitly opt-in per room with paid-credit confirmation, a 15-second debounce and a two-minute cooldown. Facilitators review findings, approve targeted questions, assess replies and advance stages. Standard gap summaries, meeting minutes, technical documentation and safe structured flowcharts have independent saved snapshots alongside the original adaptive reports.
+
+Organizations group a searchable, paginated session library with tags and explicit status; General / Unassigned preserves older sessions. They are not private tenants. Organization knowledge uses representative first/latest source excerpts from every included workshop and discloses its coverage. Source changes mark summaries stale. Deletion or reassignment clears old organization summaries that might expose removed content; concurrent generation must revalidate source membership before saving. Short knowledge-write locks must never encompass model requests.
 
 ## User preferences
 
