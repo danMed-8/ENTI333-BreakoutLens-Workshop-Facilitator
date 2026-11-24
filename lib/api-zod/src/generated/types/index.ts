@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './audioReceipt';
 export * from './curveball';
 export * from './curveballSuggestion';
 export * from './demoParticipant';
@@ -24,7 +25,15 @@ export * from './lensFinding';
 export * from './lensFindingCategory';
 export * from './lensScan';
 export * from './proposalShift';
+export * from './reportNextStep';
+export * from './reportSection';
 export * from './room';
+export * from './roomAudioInput';
+export * from './roomAudioResult';
+export * from './roomListening';
+export * from './roomListeningInput';
+export * from './roomListeningInputAction';
+export * from './roomListeningStatus';
 export * from './submission';
 export * from './submissionInput';
 export * from './synthesis';
@@ -33,5 +42,8 @@ export * from './validationExperiment';
 export * from './workshop';
 export * from './workshopInput';
 export * from './workshopInputPlaybook';
+export * from './workshopInputReportFormat';
 export * from './workshopPlaybook';
+export * from './workshopReport';
+export * from './workshopReportFormat';
 export * from './workshopUpdate';

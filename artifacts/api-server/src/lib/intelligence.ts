@@ -43,8 +43,8 @@ Anchor every finding in actual relevant submission IDs, including contextual pro
   return {...base,source:"deterministic",findings:[{
     id:randomUUID(),title:"Separate promising claims from tested evidence",category:"unsupported",
     observation:"Rule-based candidate check, not an expert finding: the cited proposals provide a starting point for checking which assumptions have evidence. Their accuracy has not been verified.",
-    whyItMatters:"A detailed proposal can still depend on untested demand, willingness to pay, or feasibility. Discussing a test is not the same as running it.",
-    question:`Which assumption in your proposal would most change the decision if false? Name the evidence you already have, then propose the smallest test and a clear pass/fail threshold.`,
+    whyItMatters:"A detailed idea can still depend on unexamined assumptions or missing perspectives. Discussing evidence is not the same as establishing it.",
+    question:`Which assumption in your idea most affects the session's goal? What supports it, who might disagree, and what would change your view?`,
     roomIds:w.rooms.filter(r=>r.submissions.length).map(r=>r.id),
     evidence:evidenceRefs(w,w.rooms.flatMap(r=>r.submissions.slice(0,1).map(s=>s.id))),
   }]};

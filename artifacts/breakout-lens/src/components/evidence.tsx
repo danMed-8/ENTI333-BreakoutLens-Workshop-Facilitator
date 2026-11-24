@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { Mic } from "lucide-react";
 import { Link } from "wouter";
 import { Quote, ArrowUpRight, Bot } from "lucide-react";
 import type { EvidenceRef, Workshop } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { findSubmission, roomColor, roomIndex, roomName, isSimulated, subPath, timeAgo } from "@/lib/bl";
+import { isVoice, findSubmission, roomColor, roomIndex, roomName, isSimulated, subPath, timeAgo } from "@/lib/bl";
 
 export function SimBadge() {
   return <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wide text-muted-foreground" data-testid="badge-simulated"><Bot className="h-3 w-3" />Simulated</span>;
@@ -31,7 +32,7 @@ export function EvidenceChip({ w, ev, index }: { w: Workshop; ev: EvidenceRef; i
           {found ? (
             <div className="rounded-xl border p-4" data-testid="panel-evidence-source">
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{found.submission.contributor || "Anonymous"}</span>
+                <span className="font-medium text-foreground inline-flex items-center gap-1">{isVoice(found.submission) && <Mic className="h-3 w-3" />}{found.submission.contributor || "Anonymous"}{isVoice(found.submission) && " · transcript"}</span>
                 {isSimulated(found.submission) && <SimBadge />}
                 <span>Stage {found.submission.stage + 1} · {w.stages[found.submission.stage] ?? ""}</span>
                 <span className="ml-auto font-mono">{timeAgo(found.submission.createdAt)}</span>
@@ -52,6 +53,19 @@ export function EvidenceList({ w, refs, label = "Evidence" }: { w: Workshop; ref
     <div className="mt-3">
       <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1">{label} · {refs.length}</div>
       <div className="flex flex-wrap gap-1.5">{refs.map((r, i) => <EvidenceChip key={`${r.submissionId}-${i}`} w={w} ev={r} index={i} />)}</div>
+    </div>
+  );
+}
+
+export function EvidenceToggle({ w, refs, label = "Sources" }: { w: Workshop; refs?: EvidenceRef[]; label?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!refs?.length) return null;
+  return (
+    <div className="mt-2">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="button-toggle-sources" className="no-print text-xs font-medium text-muted-foreground hover:text-foreground underline underline-offset-4 decoration-dotted">
+        {open ? "Hide" : "Show"} {label.toLowerCase()} ({refs.length})
+      </button>
+      <div className={open ? "" : "hidden print:block"}><EvidenceList w={w} refs={refs} label={label} /></div>
     </div>
   );
 }

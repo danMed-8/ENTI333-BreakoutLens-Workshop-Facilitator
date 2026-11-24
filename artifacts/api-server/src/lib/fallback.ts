@@ -13,6 +13,16 @@ const topics = [
 ];
 const excerpt = (s:string, n=170) => s.length > n ? `${s.slice(0,n)}…` : s;
 export function fallbackCurveball(w:Workshop):CurveballSuggestion {
+  if(!w.playbook||w.playbook==="open-workshop"){
+    const active=w.rooms.filter(r=>r.submissions.length);
+    return {
+      content:`Hypothetical challenge: a key assumption behind your current idea turns out to be wrong. What would change, whose perspective could explain the mistake, and what would help you decide what to do next?`,
+      rationale:"This rule-based fallback reviews the assumptions behind the supplied ideas. It has not verified a missing angle or a disagreement.",
+      evidence:active.slice(0,3).map(r=>`${r.name}: “${excerpt(r.submissions.at(-1)!.content,150)}”`),
+      rooms:active.map(r=>r.name),source:"deterministic",generatedAt:now(),stage:w.currentStage,
+      submissionCount:w.rooms.reduce((n,r)=>n+r.submissions.length,0),curveballCount:w.curveballs.length,
+    };
+  }
   const analysis=fallbackSynthesis(w);
   const previous=w.curveballs.map(c=>c.content).join(" ").toLowerCase();
   const gap=analysis.gaps.find(g=>!previous.includes(g.title.toLowerCase()));
@@ -43,9 +53,20 @@ export function fallbackCurveball(w:Workshop):CurveballSuggestion {
 }
 export function fallbackNote(w:Workshop, room:Room):Note {
   const ideas = room.submissions.filter(s => s.stage === w.currentStage);
+  if(!w.playbook||w.playbook==="open-workshop"){
+    return {
+      summary:`${room.name}: ${ideas.length} contributions in “${w.stages[w.currentStage]}”. `+
+        ideas.slice(-3).map(s=>`“${excerpt(s.content,220)}”`).join(" "),
+      coaching:`Rule-based coaching, not expert analysis: revisit the session's goal and distinguish what was suggested from what was supported. Use your coach lens as a prompt for discussion, not verification of the claims.`,
+      questions:["Which assumption or interpretation most affects your current idea, and what supports it?",
+        w.successCriteria?`How does the idea advance this goal: “${excerpt(w.successCriteria,180)}”? What is still unresolved?`:"Whose perspective is missing, and what would change your mind about the preferred approach?"],
+      keyPoints:ideas.slice(-3).map(s=>excerpt(s.content,130)),
+      stage:w.currentStage,source:"deterministic",createdAt:now(),
+    };
+  }
   const text = ideas.map(s=>s.content).join(" ");
   const uncovered = topics.filter(t=>!t.re.test(text));
-  const focus = uncovered[0]!;
+  const focus = uncovered[0] || topics[5]!;
   const first = ideas[0]!;
   const persona = /startup/i.test(w.persona) ? "Treat demand as an assumption, not a fact."
     : /case/i.test(w.persona) ? "Narrow the decision, define the affected group, and separate evidence from assumptions."

@@ -15,7 +15,7 @@ export function analysisFingerprint(w:Workshop){
   // Exclude the analysis itself and timestamps so concurrent scans share cached results.
   return createHash("sha256").update(JSON.stringify({
     topic:w.topic,persona:w.persona,playbook:w.playbook,context:w.context,successCriteria:w.successCriteria,
-    stage:w.currentStage,submissions:contributions(w),curveballs:w.curveballs,interventions:w.interventions||[],
+    stage:w.currentStage,reportFormat:w.reportFormat,submissions:contributions(w),curveballs:w.curveballs,interventions:w.interventions||[],
   })).digest("hex");
 }
 export function validShift(w:Workshop,shift:{roomId:string;beforeSubmissionId:string;afterSubmissionId:string;interventionId?:string}){

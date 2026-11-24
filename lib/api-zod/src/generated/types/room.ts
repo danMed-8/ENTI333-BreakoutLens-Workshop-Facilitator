@@ -5,7 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AudioReceipt } from './audioReceipt';
 import type { FacilitationNote } from './facilitationNote';
+import type { RoomListening } from './roomListening';
 import type { Submission } from './submission';
 
 export interface Room {
@@ -13,4 +15,6 @@ export interface Room {
   name: string;
   submissions: Submission[];
   notes: FacilitationNote[];
+  listening?: RoomListening;
+  audioReceipts?: AudioReceipt[];
 }

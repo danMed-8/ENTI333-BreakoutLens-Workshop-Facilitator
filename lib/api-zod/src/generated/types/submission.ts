@@ -16,4 +16,6 @@ export interface Submission {
   source?: string;
   demoRound?: number;
   interventionId?: string;
+  captureId?: string;
+  audioSequence?: number;
 }

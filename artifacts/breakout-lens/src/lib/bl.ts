@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { Synthesis, Workshop, Insight, EvidenceRef, Submission, LensFindingCategory, WorkshopPlaybook } from "@workspace/api-client-react";
+import type { Synthesis, Workshop, Insight, EvidenceRef, Submission, LensFindingCategory, WorkshopPlaybook, WorkshopInputReportFormat, Room } from "@workspace/api-client-react";
 
 export const ROOM_HUES = ["12 82% 56%", "174 52% 34%", "44 90% 46%", "222 52% 34%", "330 52% 50%", "96 40% 38%"];
 export const roomColor = (i: number) => `hsl(${ROOM_HUES[i % ROOM_HUES.length]})`;
@@ -9,12 +9,31 @@ export const PERSONAS: { name: string; text: string }[] = [
   { name: "Case Study Scoping Coach", text: "You are a case study coach. Help teams narrow vague problems into a scoped question, separate facts from interpretation, and identify which stakeholders are missing from the analysis." },
   { name: "Campus Policy & Ethics Reviewer", text: "You are a campus policy and ethics reviewer. Surface who is affected but not represented, probe for unintended consequences, equity, privacy and consent, and ask what accountability looks like." },
 ];
+export const GENERAL_PERSONA = "You are an expert-informed workshop coach (not a certified professional). Draw on well-established practice relevant to the topic, separate what the room knows from what it assumes, name perspectives that are missing, and offer one or two sharp questions that move the conversation forward. Be brief, warm and specific.";
+export const REPORT_FORMATS: { id: WorkshopInputReportFormat; label: string; hint: string }[] = [
+  { id: "auto", label: "Let AI choose", hint: "Picks the best shape from your topic and goal." },
+  { id: "brainstorm", label: "Ideas & themes", hint: "Clusters of ideas, standouts and open threads." },
+  { id: "decision", label: "Decision", hint: "Options, trade-offs and a recommended direction." },
+  { id: "research", label: "Research findings", hint: "What was learned, how sure, and what is unknown." },
+  { id: "action-plan", label: "Action plan", hint: "Concrete steps with proposed owners and timing." },
+  { id: "validation-brief", label: "Validation brief", hint: "Assumptions, evidence and tests for a new venture." },
+];
+export const formatLabel = (f?: string) => REPORT_FORMATS.find((x) => x.id === f)?.label ?? "Summary";
+export const isVoice = (s?: Pick<Submission, "source">) => !!s && s.source === "voice";
+export const LISTENING_FRESH_MS = 45000;
+export const micLiveElsewhere = (r: Room) => !!r.listening && r.listening.status === "listening" && Date.now() - new Date(r.listening.lastSeenAt).getTime() < LISTENING_FRESH_MS;
+export const TOPIC_EXAMPLES = [
+  "How should our team plan the spring volunteer weekend?",
+  "What did we learn from last quarter's customer support backlog?",
+  "Which of three neighbourhood park designs should we recommend to the council?",
+  "Reading group: what is the central argument of chapter four, and do we buy it?",
+];
 export const DEFAULT_STAGES = ["Diverge & Ideate", "Challenge Assumptions", "Risks, Gaps & Next Steps"];
 
 export function usePageTitle(title: string, description?: string) {
   useEffect(() => {
     document.title = title ? `${title} | BreakoutLens` : "BreakoutLens";
-    for (const [property, content] of [["og:title", document.title], ["og:description", description ?? "AI-assisted university breakout workshops."]]) {
+    for (const [property, content] of [["og:title", document.title], ["og:description", description ?? "A calm workshop companion that listens to each room, coaches on request and summarises across rooms."]]) {
       let meta = document.querySelector(`meta[property="${property}"]`);
       if (!meta) { meta = document.createElement("meta"); meta.setAttribute("property", property); document.head.appendChild(meta); }
       meta.setAttribute("content", content);
@@ -137,12 +156,17 @@ export function synthesisMarkdown(w: Workshop, s: Synthesis) {
     `## ${h}\n\n` + (items.length ? items.map((i) => `### ${i.title}\n${i.description}\n\n- Rooms: ${i.rooms.join(", ") || "n/a"}\n- Why it matters: ${i.whyItMatters}${i.evidence?.length ? `\n- Evidence:${ev(i.evidence)}` : ""}\n`).join("\n") : "_None identified._\n");
   const b = s.validationBrief;
   const out: string[] = [
-    `# ${w.title} — Validation Brief & Cross-Room Synthesis`,
-    `Topic: ${w.topic}\n\nPlaybook: ${playbookOf(w)?.name ?? "Not specified"} · Join code: ${w.code} · Source: ${isAI(s.source) ? "AI" : "Deterministic"} (${s.source}) · ${s.submissionCount} submissions · Generated ${new Date(s.generatedAt).toLocaleString()}`,
+    `# ${w.title} — ${s.report?.title ?? (s.validationBrief ? "Validation brief" : "Cross-room summary")}`,
+    `Topic: ${w.topic}\n\nFormat: ${s.report ? formatLabel(s.report.format) : s.validationBrief ? "Validation brief" : "Summary"} · Join code: ${w.code} · Source: ${isAI(s.source) ? "AI" : "Deterministic"} (${s.source}) · ${s.submissionCount} submissions · Generated ${new Date(s.generatedAt).toLocaleString()}`,
   ];
-  if (w.successCriteria) out.push(`## Success criteria (organizer)\n\n${w.successCriteria}`);
+  if (w.successCriteria) out.push(`## Goal (organizer)\n\n${w.successCriteria}`);
   if (w.context) out.push(`## Workshop context (organizer-provided, unverified)\n\n${w.context.split("\n").map((l) => `> ${l}`).join("\n")}`);
-  if (b) {
+  const rp = s.report;
+  if (rp) {
+    out.push(`## Summary\n\n${rp.executiveSummary}`);
+    rp.sections.forEach((sec2) => out.push(`## ${sec2.heading}\n\n${sec2.body}${sec2.evidence.length ? `\n\nEvidence:${ev(sec2.evidence)}` : ""}`));
+    out.push(`## Next steps\n\n_Owners are proposed, not agreed, unless the room said otherwise._\n\n` + (rp.nextSteps.length ? rp.nextSteps.map((n, i) => `${i + 1}. ${n.action}\n   - Proposed owner: ${n.owner}\n   - Timeframe: ${n.timeframe}${n.evidence.length ? `\n   - Evidence:${ev(n.evidence)}` : ""}`).join("\n") : "_No next steps proposed._"));
+  } else if (b) {
     out.push(`## Executive summary\n\n${b.executiveSummary}`);
     out.push(`## Evidence assessment\n\n${b.evidenceAssessment}`);
     out.push(`## Proposed validation experiments\n\n_Owners are proposed roles, not confirmed assignments._\n\n` + (b.experiments.length ? b.experiments.map((x, i) => `### ${i + 1}. ${x.title}\n- Hypothesis: ${x.hypothesis}\n- Method: ${x.method}\n- Proposed owner: ${x.owner}\n- Timeframe: ${x.timeframe}\n- Success metric: ${x.successMetric}\n- Risk: ${x.risk}${x.evidence.length ? `\n- Evidence:${ev(x.evidence)}` : ""}`).join("\n\n") : "_No experiments proposed._"));
@@ -163,7 +187,7 @@ export function synthesisMarkdown(w: Workshop, s: Synthesis) {
   out.push(`## Recommended Debrief Prompts\n\n` + s.debriefPrompts.map((p, i) => `${i + 1}. ${p}`).join("\n"));
   out.push(`## Coverage\n\n| Room | ${w.stages.map((st, i) => `S${i + 1} ${st}`).join(" | ")} |\n|---|${w.stages.map(() => "---").join("|")}|\n` + w.rooms.map((r) => `| ${r.name} | ${w.stages.map((_, i) => r.submissions.filter((x) => x.stage === i).length).join(" | ")} |`).join("\n"));
   const sim = w.rooms.reduce((a, r) => a + r.submissions.filter(isSimulated).length, 0);
-  const lims = [...(b?.limitations ?? [])];
+  const lims = [...(rp ? rp.limitations : b?.limitations ?? [])];
   if (sim) lims.push(`${sim} contribution(s) came from simulated AI teammates, not real participants.`);
   if (w.context) lims.push("Workshop context was pasted by the organizer and has not been independently verified.");
   if (lims.length) out.push(`## Limitations\n\n` + lims.map((l) => `- ${l}`).join("\n"));

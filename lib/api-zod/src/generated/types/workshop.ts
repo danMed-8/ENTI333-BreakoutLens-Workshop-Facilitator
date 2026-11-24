@@ -13,6 +13,7 @@ import type { LensScan } from './lensScan';
 import type { Room } from './room';
 import type { Synthesis } from './synthesis';
 import type { WorkshopPlaybook } from './workshopPlaybook';
+import type { WorkshopReportFormat } from './workshopReportFormat';
 
 export interface Workshop {
   id: string;
@@ -30,6 +31,7 @@ export interface Workshop {
   playbook?: WorkshopPlaybook;
   context?: string;
   successCriteria?: string;
+  reportFormat?: WorkshopReportFormat;
   lensScan?: LensScan;
   interventions?: Intervention[];
   createdAt: string;

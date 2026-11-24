@@ -1,6 +1,6 @@
 # BreakoutLens
 
-AI-assisted university breakout workshops with persistent room ideas, live facilitator controls, and cross-room synthesis.
+A voice-first workshop companion for any topic, with persistent transcripts and typed notes, expert-informed coaching, cross-room findings, and purpose-appropriate summaries.
 
 ## Run & Operate
 
@@ -38,7 +38,7 @@ AI-assisted university breakout workshops with persistent room ideas, live facil
 
 ## Product
 
-Create workshops with 2–6 rooms, editable stages, expert personas, join codes, and a three-room campus commute sample. Participants submit ideas and run room coaching. Facilitators monitor, advance stages, broadcast constraints, and generate/export cross-room themes, tensions, gaps, and debrief prompts.
+Create sessions about any topic with 2–6 rooms, optional goals and background material, editable stages, expert-informed coach personas and join codes. Use one explicitly consented shared microphone per physical room or submit typed notes. Coaching remains on demand. Facilitators review cross-room findings, approve targeted questions, assess linked replies, advance stages, and export an adaptive brainstorming, decision, research, action-plan or validation report. Examples are optional, not topic restrictions.
 
 ## User preferences
 
@@ -57,6 +57,9 @@ The live demo uses on-demand AI participants: the facilitator explicitly asks fo
 - Use managed artifact workflows for API and frontend; do not start duplicate servers.
 - AI uses environment-configured OpenAI-compatible access, with a labeled deterministic fallback when credentials are absent or a provider request fails.
 - Sample notes are deliberately generated locally for instant demo startup; running facilitation/report generation requests live AI when available.
+- Continuous listening uses short independent PCM WAV transcription batches, not word-by-word streaming or spoken AI responses. Transcription is separate from the on-demand textual coach. Raw audio is not retained server-side; failed batches stay temporarily in the recording tab for retry/download.
+- Keep microphone capture visibly opt-in, one shared active microphone per room, and pause on hidden tabs. Shared microphone transcripts do not identify individual speakers or measure individual participation.
+- Keep existing summaries as explicitly stale snapshots when discussion changes; do not erase useful output every time a new transcript batch arrives.
 
 ## Pointers
 

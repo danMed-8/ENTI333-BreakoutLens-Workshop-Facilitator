@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { WorkshopInputPlaybook } from './workshopInputPlaybook';
+import type { WorkshopInputReportFormat } from './workshopInputReportFormat';
 
 export interface WorkshopInput {
   /**
@@ -40,4 +41,5 @@ export interface WorkshopInput {
   context?: string;
   /** @maxLength 2000 */
   successCriteria?: string;
+  reportFormat?: WorkshopInputReportFormat;
 }

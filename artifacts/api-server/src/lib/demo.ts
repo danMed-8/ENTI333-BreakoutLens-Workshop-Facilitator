@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod/v4";
 import { ask } from "./ai";
-import { HttpError, now, saveNewWorkshop, type Workshop } from "./workshop-store";
+import { HttpError, now, saveNewWorkshop, markReportStale, type Workshop } from "./workshop-store";
 import { logger } from "./logger";
 import { demoRoundSchema } from "./demo-response";
 import { configureVentureRooms, ventureInput } from "./venture-sample";
@@ -88,5 +88,5 @@ export function applyDemoRound(w:Workshop,responses:Awaited<ReturnType<typeof ge
       stage:w.currentStage,createdAt,source:"ai-demo",demoRound:number,...(question?{interventionId:question.id}:{})});
   }
   demo.rounds.push({number,stage:w.currentStage,curveballCount:w.curveballs.length,createdAt,responseCount:responses.length});
-  delete w.synthesis;
+  markReportStale(w);
 }

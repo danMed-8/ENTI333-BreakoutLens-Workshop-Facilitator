@@ -26,15 +26,15 @@ export function Shell({ children, crumb }: { children: ReactNode; crumb?: ReactN
           </Link>
           {crumb && <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground min-w-0 truncate">/ {crumb}</div>}
           <nav className="ml-auto flex items-center gap-1 text-sm">
-            <Link href="/" className="px-3 py-1.5 rounded-full hover:bg-secondary transition-colors" data-testid="nav-dashboard">Dashboard</Link>
-            <Link href="/join" className="px-3 py-1.5 rounded-full bg-primary text-primary-foreground press" data-testid="nav-join">Join a room</Link>
+            <Link href="/" className="px-3 py-1.5 rounded-full hover:bg-secondary transition-colors" data-testid="nav-dashboard">Sessions</Link>
+            <Link href="/join" className="px-3 py-1.5 rounded-full bg-primary text-primary-foreground press" data-testid="nav-join">Join</Link>
           </nav>
         </div>
       </header>
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-8">{children}</main>
       <footer className="border-t py-5 text-xs text-muted-foreground">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 flex items-center gap-2">
-          <ShieldAlert className="h-3.5 w-3.5" /> Demo trust model: no logins. Anyone with a workshop code can open facilitator mode.
+          <ShieldAlert className="h-3.5 w-3.5" /> No logins. Anyone with a session code can open the session, its rooms and transcripts.
         </div>
       </footer>
     </div>

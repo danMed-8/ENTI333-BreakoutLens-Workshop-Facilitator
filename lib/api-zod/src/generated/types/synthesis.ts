@@ -7,6 +7,7 @@
  */
 import type { Insight } from './insight';
 import type { ValidationBrief } from './validationBrief';
+import type { WorkshopReport } from './workshopReport';
 
 export interface Synthesis {
   themes: Insight[];
@@ -17,4 +18,6 @@ export interface Synthesis {
   generatedAt: string;
   submissionCount: number;
   validationBrief?: ValidationBrief;
+  report?: WorkshopReport;
+  stale?: boolean;
 }

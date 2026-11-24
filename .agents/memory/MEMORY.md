@@ -1,0 +1,1 @@
+- [Browser audio initialization](browser-audio.md) — this workspace's headless browser can hang on AudioWorklet loading despite exposing the API.

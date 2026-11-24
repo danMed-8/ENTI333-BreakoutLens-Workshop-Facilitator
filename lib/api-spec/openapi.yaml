@@ -168,6 +168,40 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/listening:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: updateRoomListening
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RoomListeningInput"}
+      responses:
+        "200":
+          description: Microphone session state updated
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/audio:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: transcribeRoomAudio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RoomAudioInput"}
+      responses:
+        "200":
+          description: Transcript batch persisted idempotently; audio discarded
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RoomAudioResult"}
   /workshops/{code}/curveball-suggestion:
     parameters:
       - {name: code, in: path, required: true, schema: {type: string}}
@@ -217,6 +251,7 @@ components:
         playbook: {type: string, enum: [venture-validation, case-analysis, open-workshop]}
         context: {type: string, maxLength: 12000}
         successCriteria: {type: string, maxLength: 2000}
+        reportFormat: {type: string, enum: [auto, brainstorm, decision, research, action-plan, validation-brief]}
     WorkshopUpdate:
       type: object
       properties:
@@ -243,6 +278,8 @@ components:
         source: {type: string}
         demoRound: {type: integer}
         interventionId: {type: string}
+        captureId: {type: string}
+        audioSequence: {type: integer}
     FacilitationNote:
       type: object
       required: [summary, coaching, questions, keyPoints, stage, source, createdAt]
@@ -262,6 +299,47 @@ components:
         name: {type: string}
         submissions: {type: array, items: {$ref: "#/components/schemas/Submission"}}
         notes: {type: array, items: {$ref: "#/components/schemas/FacilitationNote"}}
+        listening: {$ref: "#/components/schemas/RoomListening"}
+        audioReceipts: {type: array, items: {$ref: "#/components/schemas/AudioReceipt"}}
+    RoomListeningInput:
+      type: object
+      required: [captureId, action]
+      properties:
+        captureId: {type: string, minLength: 8, maxLength: 80}
+        action: {type: string, enum: [start, heartbeat, pause, stop]}
+    RoomListening:
+      type: object
+      required: [captureId, status, startedAt, lastSeenAt]
+      properties:
+        captureId: {type: string}
+        status: {type: string, enum: [listening, paused, stopped]}
+        startedAt: {type: string}
+        lastSeenAt: {type: string}
+    AudioReceipt:
+      type: object
+      required: [captureId, sequence, createdAt]
+      properties:
+        captureId: {type: string}
+        sequence: {type: integer}
+        createdAt: {type: string}
+        submissionId: {type: string}
+    RoomAudioInput:
+      type: object
+      required: [captureId, sequence, stage, audioBase64]
+      properties:
+        captureId: {type: string, minLength: 8, maxLength: 80}
+        sequence: {type: integer, minimum: 0}
+        stage: {type: integer, minimum: 0}
+        audioBase64: {type: string, minLength: 60, maxLength: 1400000}
+        interventionId: {type: string}
+    RoomAudioResult:
+      type: object
+      required: [workshop, transcript, duplicate]
+      properties:
+        workshop: {$ref: "#/components/schemas/Workshop"}
+        transcript: {type: string}
+        duplicate: {type: boolean}
+        submissionId: {type: string}
     Insight:
       type: object
       required: [title, description, rooms, whyItMatters]
@@ -283,6 +361,33 @@ components:
         generatedAt: {type: string}
         submissionCount: {type: integer}
         validationBrief: {$ref: "#/components/schemas/ValidationBrief"}
+        report: {$ref: "#/components/schemas/WorkshopReport"}
+        stale: {type: boolean}
+    ReportSection:
+      type: object
+      required: [heading, body, evidence]
+      properties:
+        heading: {type: string}
+        body: {type: string}
+        evidence: {type: array, items: {$ref: "#/components/schemas/EvidenceRef"}}
+    ReportNextStep:
+      type: object
+      required: [action, owner, timeframe, evidence]
+      properties:
+        action: {type: string}
+        owner: {type: string}
+        timeframe: {type: string}
+        evidence: {type: array, items: {$ref: "#/components/schemas/EvidenceRef"}}
+    WorkshopReport:
+      type: object
+      required: [format, title, executiveSummary, sections, nextSteps, limitations]
+      properties:
+        format: {type: string, enum: [brainstorm, decision, research, action-plan, validation-brief]}
+        title: {type: string}
+        executiveSummary: {type: string}
+        sections: {type: array, items: {$ref: "#/components/schemas/ReportSection"}}
+        nextSteps: {type: array, items: {$ref: "#/components/schemas/ReportNextStep"}}
+        limitations: {type: array, items: {type: string}}
     EvidenceRef:
       type: object
       required: [submissionId, roomId, quote]
@@ -434,6 +539,7 @@ components:
         playbook: {type: string, enum: [venture-validation, case-analysis, open-workshop]}
         context: {type: string}
         successCriteria: {type: string}
+        reportFormat: {type: string, enum: [auto, brainstorm, decision, research, action-plan, validation-brief]}
         lensScan: {$ref: "#/components/schemas/LensScan"}
         interventions: {type: array, items: {$ref: "#/components/schemas/Intervention"}}
         createdAt: {type: string}

@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { randomUUID } from "node:crypto";
 import { ScanWorkshopParams, SendInterventionParams, SendInterventionBody,
   ReviewInterventionParams, ReviewInterventionBody, GetWorkshopResponse } from "@workspace/api-zod";
-import { getWorkshop, mutateWorkshop, HttpError, now } from "../lib/workshop-store";
+import { getWorkshop, mutateWorkshop, HttpError, now, markReportStale } from "../lib/workshop-store";
 import { analysisFingerprint, contributions } from "../lib/evidence";
 import { scanRooms } from "../lib/intelligence";
 import { withBusy } from "../lib/analysis-lock";
@@ -45,7 +45,7 @@ router.post("/workshops/:code/interventions",async(req,res):Promise<void>=>{
       rationale:finding?.whyItMatters||"Question written and approved by the facilitator.",
       roomIds,evidence:finding?.evidence||[],createdAt:now(),stage:w.currentStage,status:"open",
     });
-    delete w.synthesis;
+    markReportStale(w);
   });
   res.status(201).json(GetWorkshopResponse.parse(result));
 });
@@ -60,7 +60,7 @@ router.patch("/workshops/:code/interventions/:interventionId",async(req,res):Pro
     if(input.status==="addressed"&&!replies.length) throw new HttpError(400,"Review at least one linked participant reply before marking this addressed.");
     intervention.status=input.status;intervention.reviewNote=input.note.trim();
     intervention.reviewedAt=now();intervention.reviewedSubmissionIds=replies.map(r=>r.id);
-    delete w.synthesis;
+    markReportStale(w);
   });
   res.json(GetWorkshopResponse.parse(result));
 });

@@ -7,11 +7,11 @@ import {
   SuggestCurveballParams,
   RunDemoRoundParams,
 } from "@workspace/api-zod";
-import { listWorkshops, getWorkshop, saveNewWorkshop, mutateWorkshop, findRoom, HttpError, now } from "../lib/workshop-store";
+import { listWorkshops, getWorkshop, saveNewWorkshop, mutateWorkshop, findRoom, HttpError, now, markReportStale } from "../lib/workshop-store";
 import { createSample } from "../lib/sample";
 import { generateNote, suggestCurveball } from "../lib/ai";
 import { createDemoWorkshop, generateDemoRound, applyDemoRound, demoContext } from "../lib/demo";
-import { validationSynthesis } from "../lib/intelligence";
+import { generateWorkshopSynthesis } from "../lib/workshop-report";
 import { withBusy } from "../lib/analysis-lock";
 import intelligenceRouter from "./intelligence";
 import { analysisFingerprint } from "../lib/evidence";
@@ -56,9 +56,9 @@ router.patch("/workshops/:code",async(req,res):Promise<void>=>{
   const w=await mutateWorkshop(code,w=>{
     if(input.advanceStage){
       if(w.currentStage>=w.stages.length-1) throw new HttpError(409,"The workshop is already at its final stage.");
-      w.currentStage++; delete w.synthesis;
+      w.currentStage++; markReportStale(w);
     }
-    if(input.curveball?.trim()){w.curveballs.push({content:input.curveball.trim(),createdAt:now()});delete w.synthesis;delete w.curveballSuggestion;}
+    if(input.curveball?.trim()){w.curveballs.push({content:input.curveball.trim(),createdAt:now()});markReportStale(w);delete w.curveballSuggestion;}
   });
   res.json(GetWorkshopResponse.parse(w));
 });
@@ -72,7 +72,7 @@ router.post("/workshops/:code/rooms/:roomId/submissions",async(req,res):Promise<
       throw new HttpError(400,"That question was not sent to this room.");
     room.submissions.push({id:randomUUID(),content:input.content.trim(),contributor:input.contributor?.trim()||"Anonymous",participantId:input.participantId?.trim()||randomUUID(),stage:w.currentStage,createdAt:now(),
       ...(input.interventionId?{interventionId:input.interventionId}:{})});
-    delete w.synthesis;
+    markReportStale(w);
   });
   res.status(201).json(GetWorkshopResponse.parse(w));
 });
@@ -85,7 +85,7 @@ router.post("/workshops/:code/rooms/:roomId/facilitate",async(req,res):Promise<v
     return mutateWorkshop(code,w=>{
       if(w.currentStage!==snapshot.currentStage) throw new HttpError(409,"The stage changed during analysis. Run the facilitator again for the new stage.");
       findRoom(w,roomId).notes.push(note);
-      delete w.synthesis;
+      markReportStale(w);
     });
   });
   res.json(GetWorkshopResponse.parse(result));
@@ -108,9 +108,11 @@ router.post("/workshops/:code/synthesis",async(req,res):Promise<void>=>{
   const report=await withBusy(`synthesis:${code.toUpperCase()}`,async()=>{
     const snapshot=await getWorkshop(code);
     if(!snapshot.rooms.some(r=>r.submissions.length)) throw new HttpError(400,"Collect at least one room submission before generating a report.");
-    const report=await validationSynthesis(snapshot);
+    const report=await generateWorkshopSynthesis(snapshot);
     await mutateWorkshop(code,w=>{
-      if(analysisFingerprint(w)!==analysisFingerprint(snapshot)) throw new HttpError(409,"Workshop responses changed during analysis. Generate again to include the latest ideas.");
+      // Retain a clearly marked snapshot instead of losing a useful report just
+      // because a new transcript batch arrived while it was being generated.
+      report.stale=analysisFingerprint(w)!==analysisFingerprint(snapshot);
       w.synthesis=report;
     });
     return report;

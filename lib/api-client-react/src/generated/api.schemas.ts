@@ -14,6 +14,18 @@ export const WorkshopInputPlaybook = {
   'open-workshop': 'open-workshop',
 } as const;
 
+export type WorkshopInputReportFormat = typeof WorkshopInputReportFormat[keyof typeof WorkshopInputReportFormat];
+
+
+export const WorkshopInputReportFormat = {
+  auto: 'auto',
+  brainstorm: 'brainstorm',
+  decision: 'decision',
+  research: 'research',
+  'action-plan': 'action-plan',
+  'validation-brief': 'validation-brief',
+} as const;
+
 export interface WorkshopInput {
   /**
      * @minLength 1
@@ -47,6 +59,7 @@ export interface WorkshopInput {
   context?: string;
   /** @maxLength 2000 */
   successCriteria?: string;
+  reportFormat?: WorkshopInputReportFormat;
 }
 
 export interface WorkshopUpdate {
@@ -81,6 +94,8 @@ export interface Submission {
   source?: string;
   demoRound?: number;
   interventionId?: string;
+  captureId?: string;
+  audioSequence?: number;
 }
 
 export interface FacilitationNote {
@@ -93,11 +108,78 @@ export interface FacilitationNote {
   createdAt: string;
 }
 
+export type RoomListeningStatus = typeof RoomListeningStatus[keyof typeof RoomListeningStatus];
+
+
+export const RoomListeningStatus = {
+  listening: 'listening',
+  paused: 'paused',
+  stopped: 'stopped',
+} as const;
+
+export interface RoomListening {
+  captureId: string;
+  status: RoomListeningStatus;
+  startedAt: string;
+  lastSeenAt: string;
+}
+
+export interface AudioReceipt {
+  captureId: string;
+  sequence: number;
+  createdAt: string;
+  submissionId?: string;
+}
+
 export interface Room {
   id: string;
   name: string;
   submissions: Submission[];
   notes: FacilitationNote[];
+  listening?: RoomListening;
+  audioReceipts?: AudioReceipt[];
+}
+
+export type RoomListeningInputAction = typeof RoomListeningInputAction[keyof typeof RoomListeningInputAction];
+
+
+export const RoomListeningInputAction = {
+  start: 'start',
+  heartbeat: 'heartbeat',
+  pause: 'pause',
+  stop: 'stop',
+} as const;
+
+export interface RoomListeningInput {
+  /**
+     * @minLength 8
+     * @maxLength 80
+     */
+  captureId: string;
+  action: RoomListeningInputAction;
+}
+
+export interface RoomAudioInput {
+  /**
+     * @minLength 8
+     * @maxLength 80
+     */
+  captureId: string;
+  /** @minimum 0 */
+  sequence: number;
+  /** @minimum 0 */
+  stage: number;
+  /**
+     * @minLength 60
+     * @maxLength 1400000
+     */
+  audioBase64: string;
+  interventionId?: string;
+}
+
+export interface Curveball {
+  content: string;
+  createdAt: string;
 }
 
 export interface EvidenceRef {
@@ -141,6 +223,39 @@ export interface ValidationBrief {
   limitations: string[];
 }
 
+export type WorkshopReportFormat = typeof WorkshopReportFormat[keyof typeof WorkshopReportFormat];
+
+
+export const WorkshopReportFormat = {
+  brainstorm: 'brainstorm',
+  decision: 'decision',
+  research: 'research',
+  'action-plan': 'action-plan',
+  'validation-brief': 'validation-brief',
+} as const;
+
+export interface ReportSection {
+  heading: string;
+  body: string;
+  evidence: EvidenceRef[];
+}
+
+export interface ReportNextStep {
+  action: string;
+  owner: string;
+  timeframe: string;
+  evidence: EvidenceRef[];
+}
+
+export interface WorkshopReport {
+  format: WorkshopReportFormat;
+  title: string;
+  executiveSummary: string;
+  sections: ReportSection[];
+  nextSteps: ReportNextStep[];
+  limitations: string[];
+}
+
 export interface Synthesis {
   themes: Insight[];
   tensions: Insight[];
@@ -150,99 +265,8 @@ export interface Synthesis {
   generatedAt: string;
   submissionCount: number;
   validationBrief?: ValidationBrief;
-}
-
-export type LensFindingCategory = typeof LensFindingCategory[keyof typeof LensFindingCategory];
-
-
-export const LensFindingCategory = {
-  'not-discussed': 'not-discussed',
-  unsupported: 'unsupported',
-  tension: 'tension',
-  'out-of-scope': 'out-of-scope',
-} as const;
-
-export interface LensFinding {
-  id: string;
-  title: string;
-  category: LensFindingCategory;
-  observation: string;
-  whyItMatters: string;
-  question: string;
-  roomIds: string[];
-  evidence: EvidenceRef[];
-}
-
-export interface LensScan {
-  id: string;
-  generatedAt: string;
-  source: string;
-  submissionCount: number;
-  stage: number;
-  fingerprint: string;
-  findings: LensFinding[];
-}
-
-export interface InterventionInput {
-  /**
-     * @minLength 5
-     * @maxLength 2000
-     */
-  question: string;
-  /**
-     * @minItems 1
-     * @maxItems 6
-     */
-  roomIds: string[];
-  findingId?: string;
-}
-
-export type InterventionReviewStatus = typeof InterventionReviewStatus[keyof typeof InterventionReviewStatus];
-
-
-export const InterventionReviewStatus = {
-  open: 'open',
-  addressed: 'addressed',
-  'needs-work': 'needs-work',
-} as const;
-
-export interface InterventionReview {
-  status: InterventionReviewStatus;
-  /**
-     * @minLength 5
-     * @maxLength 2000
-     */
-  note: string;
-}
-
-export type InterventionStatus = typeof InterventionStatus[keyof typeof InterventionStatus];
-
-
-export const InterventionStatus = {
-  open: 'open',
-  addressed: 'addressed',
-  'needs-work': 'needs-work',
-} as const;
-
-export interface Intervention {
-  id: string;
-  findingId?: string;
-  title: string;
-  question: string;
-  rationale: string;
-  roomIds: string[];
-  evidence: EvidenceRef[];
-  createdAt: string;
-  stage: number;
-  status: InterventionStatus;
-  reviewNote?: string;
-  reviewedAt?: string;
-  reviewedSubmissionIds?: string[];
-}
-
-export interface Curveball {
-  content: string;
-  createdAt: string;
+  report?: WorkshopReport;
+  stale?: boolean;
 }
 
 export interface CurveballSuggestion {
@@ -290,6 +314,62 @@ export const WorkshopPlaybook = {
   'open-workshop': 'open-workshop',
 } as const;
 
+export type LensFindingCategory = typeof LensFindingCategory[keyof typeof LensFindingCategory];
+
+
+export const LensFindingCategory = {
+  'not-discussed': 'not-discussed',
+  unsupported: 'unsupported',
+  tension: 'tension',
+  'out-of-scope': 'out-of-scope',
+} as const;
+
+export interface LensFinding {
+  id: string;
+  title: string;
+  category: LensFindingCategory;
+  observation: string;
+  whyItMatters: string;
+  question: string;
+  roomIds: string[];
+  evidence: EvidenceRef[];
+}
+
+export interface LensScan {
+  id: string;
+  generatedAt: string;
+  source: string;
+  submissionCount: number;
+  stage: number;
+  fingerprint: string;
+  findings: LensFinding[];
+}
+
+export type InterventionStatus = typeof InterventionStatus[keyof typeof InterventionStatus];
+
+
+export const InterventionStatus = {
+  open: 'open',
+  addressed: 'addressed',
+  'needs-work': 'needs-work',
+} as const;
+
+export interface Intervention {
+  id: string;
+  findingId?: string;
+  title: string;
+  question: string;
+  rationale: string;
+  roomIds: string[];
+  evidence: EvidenceRef[];
+  createdAt: string;
+  stage: number;
+  status: InterventionStatus;
+  reviewNote?: string;
+  reviewedAt?: string;
+  reviewedSubmissionIds?: string[];
+}
+
 export interface Workshop {
   id: string;
   code: string;
@@ -306,10 +386,50 @@ export interface Workshop {
   playbook?: WorkshopPlaybook;
   context?: string;
   successCriteria?: string;
+  reportFormat?: WorkshopReportFormat;
   lensScan?: LensScan;
   interventions?: Intervention[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RoomAudioResult {
+  workshop: Workshop;
+  transcript: string;
+  duplicate: boolean;
+  submissionId?: string;
+}
+
+export interface InterventionInput {
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  question: string;
+  /**
+     * @minItems 1
+     * @maxItems 6
+     */
+  roomIds: string[];
+  findingId?: string;
+}
+
+export type InterventionReviewStatus = typeof InterventionReviewStatus[keyof typeof InterventionReviewStatus];
+
+
+export const InterventionReviewStatus = {
+  open: 'open',
+  addressed: 'addressed',
+  'needs-work': 'needs-work',
+} as const;
+
+export interface InterventionReview {
+  status: InterventionReviewStatus;
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  note: string;
 }
 
 export interface HealthStatus {

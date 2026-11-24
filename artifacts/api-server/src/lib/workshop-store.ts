@@ -3,16 +3,16 @@ import { db, workshopsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { GetWorkshopResponse, CreateWorkshopBody } from "@workspace/api-zod";
 import type { z } from "zod/v4";
+import { HttpError } from "./http-error";
+export { HttpError } from "./http-error";
 
 export type Workshop = z.infer<typeof GetWorkshopResponse>;
 export type Room = Workshop["rooms"][number];
 export type Synthesis = NonNullable<Workshop["synthesis"]>;
 export type Note = Room["notes"][number];
 export type CurveballSuggestion = NonNullable<Workshop["curveballSuggestion"]>;
-export class HttpError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
 export const now = () => new Date().toISOString();
+export function markReportStale(w:Workshop){if(w.synthesis)w.synthesis.stale=true;}
 export const stages = ["1. Diverge & Ideate", "2. Challenge Assumptions", "3. Risks, Gaps & Next Steps"];
 export async function listWorkshops() {
   const rows = await db.select().from(workshopsTable).orderBy(desc(workshopsTable.createdAt)).limit(50);
@@ -32,6 +32,7 @@ export async function saveNewWorkshop(input: z.infer<typeof CreateWorkshopBody>,
     curveballs: [], createdAt: now(), updatedAt: now(),
     playbook:input.playbook || "open-workshop",context:input.context?.trim() || "",
     successCriteria:input.successCriteria?.trim() || "",interventions:[],
+    reportFormat:input.reportFormat||"auto",
   };
   sample?.(document);
   await db.insert(workshopsTable).values({id: document.id, code: document.code, document});
