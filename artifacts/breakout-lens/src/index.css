@@ -444,3 +444,6 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:50;op
 .pulse-dot{animation:pulse-dot 1.6s ease-in-out infinite}
 .press{transition:transform .15s ease}.press:active{transform:scale(.97)}
 .lift{transition:transform .2s ease,box-shadow .2s ease}.lift:hover{transform:translateY(-2px);box-shadow:0 10px 30px -12px hsl(222 52% 20% / .25)}
+@keyframes flash-target{0%{box-shadow:0 0 0 0 hsl(12 82% 56% / .55)}100%{box-shadow:0 0 0 14px hsl(12 82% 56% / 0)}}
+.flash-target{animation:flash-target 1.2s ease-out 2;outline:2px solid hsl(12 82% 56%);outline-offset:2px}
+@media print{header,footer,.no-print,body::before{display:none!important}main{max-width:none!important;padding:0!important}.rise{animation:none!important}article,section{break-inside:avoid}}

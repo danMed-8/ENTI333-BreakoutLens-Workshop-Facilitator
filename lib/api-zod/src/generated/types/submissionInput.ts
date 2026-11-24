@@ -16,4 +16,5 @@ export interface SubmissionInput {
   contributor?: string;
   /** @maxLength 80 */
   participantId?: string;
+  interventionId?: string;
 }

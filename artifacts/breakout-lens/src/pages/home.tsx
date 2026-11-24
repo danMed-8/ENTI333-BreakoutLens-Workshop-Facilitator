@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, FlaskConical, Minus, Plus, X, Users, Layers, Loader2, History, Sparkles } from "lucide-react";
-import { useListWorkshops, getListWorkshopsQueryKey, useCreateWorkshop, useLoadSampleWorkshop, useCreateDemoWorkshop, useHealthCheck } from "@workspace/api-client-react";
+import { ArrowRight, Rocket, FileText, Minus, Plus, X, Users, Layers, Loader2, History, Sparkles } from "lucide-react";
+import { useListWorkshops, getListWorkshopsQueryKey, useCreateWorkshop, useLoadSampleWorkshop, useLoadVentureSample, useCreateDemoWorkshop, useHealthCheck } from "@workspace/api-client-react";
 import { Shell, Skel, btnPrimary, btnAccent, btnGhost, field, LensMark } from "@/components/shell";
-import { PERSONAS, DEFAULT_STAGES, usePageTitle, timeAgo, totalSubs, getLastContext, setLastContext, roomColor } from "@/lib/bl";
+import { PERSONAS, PLAYBOOKS, usePageTitle, timeAgo, totalSubs, getLastContext, setLastContext, roomColor } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage } from "@/components/demo-panel";
 
@@ -17,15 +17,20 @@ export default function Home() {
   const health = useHealthCheck();
   const create = useCreateWorkshop();
   const sample = useLoadSampleWorkshop();
+  const venture = useLoadVentureSample();
   const demoCreate = useCreateDemoWorkshop();
   const last = getLastContext();
 
   const [title, setTitle] = useState("");
   const [topic, setTopic] = useState("");
-  const [preset, setPreset] = useState(0);
-  const [persona, setPersona] = useState(PERSONAS[0].text);
-  const [rooms, setRooms] = useState(4);
-  const [stages, setStages] = useState<string[]>(DEFAULT_STAGES);
+  const [pb, setPb] = useState(0);
+  const [preset, setPreset] = useState(-1);
+  const [persona, setPersona] = useState(PLAYBOOKS[0].persona);
+  const [rooms, setRooms] = useState(3);
+  const [stages, setStages] = useState<string[]>(PLAYBOOKS[0].stages);
+  const [context, setContext] = useState("");
+  const [criteria, setCriteria] = useState("");
+  const choosePb = (i: number) => { setPb(i); setPersona(PLAYBOOKS[i].persona); setStages(PLAYBOOKS[i].stages); setPreset(-1); };
   const [code, setCode] = useState("");
 
   const valid = title.trim() && topic.trim() && persona.trim() && stages.every((s) => s.trim()) && stages.length > 0;
@@ -35,7 +40,7 @@ export default function Home() {
     setLastContext({ code: w.code, role: "facilitator", title: w.title });
     nav(`/workshops/${w.code}`);
   };
-  const fail = (what: string) => toast({ title: `Could not ${what}`, description: "The server did not accept the request. Try again.", variant: "destructive" });
+  const fail = (what: string) => (e: unknown) => toast({ title: `Could not ${what}`, description: apiErrorMessage(e, "The server did not accept the request. Try again."), variant: "destructive" });
 
   return (
     <Shell>
@@ -45,16 +50,16 @@ export default function Home() {
             <span className={`h-2 w-2 rounded-full ${health.isError ? "bg-destructive" : "bg-[hsl(174_52%_34%)] pulse-dot"}`} />
             {health.isError ? "API unreachable" : health.data ? "Live" : "Connecting"}
           </div>
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold mt-3 leading-[1.02]">Every room sees part of it.<br /><span className="text-accent">Find the part nobody saw.</span></h1>
-          <p className="mt-3 text-muted-foreground max-w-xl">Spin up breakout rooms, let an AI facilitator press each team on its assumptions, then synthesize the themes, tensions and blind spots across every room.</p>
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold mt-3 leading-[1.02]">A mentor's eye in every room.<br /><span className="text-accent">Evidence for every claim.</span></h1>
+          <p className="mt-3 text-muted-foreground max-w-xl">For venture programmes and accelerators running more teams than mentors. BreakoutLens coaches each room, finds the gaps, unsupported claims and tensions across them, lets you send a targeted question to exactly the teams who need it, and ends with an evidence-linked validation brief.</p>
 
           <div className="mt-6 grid sm:grid-cols-2 gap-3">
-            <button data-testid="button-load-sample" disabled={sample.isPending} onClick={() => sample.mutate(undefined, { onSuccess: done, onError: () => fail("load the sample") })}
+            <button data-testid="button-load-venture-sample" disabled={venture.isPending} onClick={() => venture.mutate(undefined, { onSuccess: done, onError: fail("load the venture sample") })}
               className="lift press text-left rounded-2xl p-5 bg-primary text-primary-foreground relative overflow-hidden">
               <div className="absolute -right-6 -bottom-6 opacity-30"><LensMark size={110} /></div>
-              {sample.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <FlaskConical className="h-5 w-5" />}
-              <div className="font-display text-xl font-bold mt-3">Load Sample University Workshop</div>
-              <div className="text-sm opacity-75 mt-1">Pre-filled rooms and ideas, ready for a three-minute demo.</div>
+              {venture.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Rocket className="h-5 w-5" />}
+              <div className="font-display text-xl font-bold mt-3">Load venture sample</div>
+              <div className="text-sm opacity-75 mt-1">Startup teams mid-workshop, ideas already on the board. Scan right away.</div>
             </button>
             <form className="rounded-2xl p-5 border bg-card" onSubmit={(e) => { e.preventDefault(); if (code.trim()) nav(`/join?code=${encodeURIComponent(code.trim().toUpperCase())}`); }}>
               <Users className="h-5 w-5 text-accent" />
@@ -71,9 +76,13 @@ export default function Home() {
             <span className="h-11 w-11 shrink-0 grid place-items-center rounded-xl bg-accent text-accent-foreground">{demoCreate.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />}</span>
             <span className="min-w-0 flex-1">
               <span className="block font-display text-xl font-bold">Start live AI demo</span>
-              <span className="block text-sm text-muted-foreground">A fresh, empty 3-room workshop with six simulated students. You ask them to respond each round; every round uses AI credits.</span>
+              <span className="block text-sm text-muted-foreground">An empty venture workshop: three teams, six simulated teammates. You guide each step: get ideas, scan, send a question, collect replies, advance, brief. Each round is one live AI call and uses credits.</span>
             </span>
             <ArrowRight className="h-5 w-5 text-accent" />
+          </button>
+
+          <button data-testid="button-load-sample" disabled={sample.isPending} onClick={() => sample.mutate(undefined, { onSuccess: done, onError: fail("load the campus sample") })} className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+            {sample.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}Legacy: load the campus mobility sample workshop
           </button>
 
           {last && (
@@ -96,7 +105,7 @@ export default function Home() {
               <div className="rounded-2xl border border-dashed p-8 text-center" data-testid="state-empty-workshops">
                 <div className="mx-auto w-fit opacity-50"><LensMark size={40} /></div>
                 <p className="mt-3 font-medium">No workshops yet</p>
-                <p className="text-sm text-muted-foreground">Create one on the right, or load the sample to see it in motion.</p>
+                <p className="text-sm text-muted-foreground">Create one, load the venture sample, or start the guided live demo.</p>
               </div>
             )}
             {[...(list.data ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((w, i) => (
@@ -117,13 +126,29 @@ export default function Home() {
 
         <section className="rise lg:sticky lg:top-20 self-start rounded-3xl border bg-card p-6 shadow-[0_20px_60px_-30px_hsl(222_52%_20%/0.35)]" style={{ animationDelay: "80ms" }}>
           <h2 className="font-display text-2xl font-bold">New workshop</h2>
-          <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); if (!valid) return; create.mutate({ data: { title: title.trim(), topic: topic.trim(), persona: persona.trim(), roomCount: rooms, stages: stages.map((s) => s.trim()) } }, { onSuccess: done, onError: () => fail("create the workshop") }); }}>
-            <label className="block"><span className="text-xs font-medium text-muted-foreground">Title</span>
-              <input data-testid="input-title" maxLength={160} className={`${field} mt-1`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ENGR 210 — Campus Mobility Sprint" /></label>
-            <label className="block"><span className="text-xs font-medium text-muted-foreground">Topic or prompt</span>
-              <textarea data-testid="input-topic" maxLength={4000} rows={3} className={`${field} mt-1 resize-none`} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="How might we cut late-night walking time between the library and residence halls?" /></label>
+          <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); if (!valid) return; create.mutate({ data: { title: title.trim(), topic: topic.trim(), persona: persona.trim(), roomCount: rooms, stages: stages.map((s) => s.trim()), playbook: PLAYBOOKS[pb].id, context: context.trim() || undefined, successCriteria: criteria.trim() || undefined } }, { onSuccess: done, onError: fail("create the workshop") }); }}>
             <div>
-              <span className="text-xs font-medium text-muted-foreground">Facilitator persona</span>
+              <span className="text-xs font-medium text-muted-foreground">Playbook</span>
+              <div className="mt-1 grid gap-1.5">
+                {PLAYBOOKS.map((p, i) => (
+                  <button type="button" key={p.id} data-testid={`button-playbook-${p.id}`} onClick={() => choosePb(i)}
+                    className={`press rounded-xl border px-3 py-2 text-left transition-colors ${pb === i ? "border-accent bg-accent/5 ring-2 ring-accent/20" : "hover:bg-secondary"}`}>
+                    <div className="text-sm font-semibold">{p.name}</div>
+                    <div className="text-xs text-muted-foreground">{p.blurb}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="block"><span className="text-xs font-medium text-muted-foreground">Title</span>
+              <input data-testid="input-title" maxLength={160} className={`${field} mt-1`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Spring Cohort — Week 3 Validation Lab" /></label>
+            <label className="block"><span className="text-xs font-medium text-muted-foreground">Topic or prompt</span>
+              <textarea data-testid="input-topic" maxLength={4000} rows={3} className={`${field} mt-1 resize-none`} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={PLAYBOOKS[pb].topicHint} /></label>
+            <label className="block"><span className="text-xs font-medium text-muted-foreground">Success criteria (optional)</span>
+              <textarea data-testid="input-success-criteria" maxLength={2000} rows={2} className={`${field} mt-1 resize-none`} value={criteria} onChange={(e) => setCriteria(e.target.value)} placeholder={PLAYBOOKS[pb].criteriaHint} /></label>
+            <label className="block"><span className="text-xs font-medium text-muted-foreground flex justify-between">Context material (optional)<span className="font-mono">{context.length}/12000</span></span>
+              <textarea data-testid="input-context" maxLength={12000} rows={3} className={`${field} mt-1 resize-y text-xs`} value={context} onChange={(e) => setContext(e.target.value)} placeholder="Paste a case excerpt, market notes or programme brief. Treated as unverified organizer material, not research." /></label>
+            <div>
+              <span className="text-xs font-medium text-muted-foreground">Expert persona <span className="opacity-70">· {preset === -1 ? `${PLAYBOOKS[pb].name} default` : "custom"}</span></span>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {[...PERSONAS.map((p) => p.name), "Custom"].map((n, i) => (
                   <button type="button" key={n} data-testid={`button-persona-${i}`} onClick={() => { setPreset(i); if (i < PERSONAS.length) setPersona(PERSONAS[i].text); }}

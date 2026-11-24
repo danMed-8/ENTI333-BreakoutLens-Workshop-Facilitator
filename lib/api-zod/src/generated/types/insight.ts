@@ -5,10 +5,12 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { EvidenceRef } from './evidenceRef';
 
 export interface Insight {
   title: string;
   description: string;
   rooms: string[];
   whyItMatters: string;
+  evidence?: EvidenceRef[];
 }

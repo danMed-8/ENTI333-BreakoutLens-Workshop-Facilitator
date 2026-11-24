@@ -8,8 +8,11 @@
 import type { Curveball } from './curveball';
 import type { CurveballSuggestion } from './curveballSuggestion';
 import type { DemoSession } from './demoSession';
+import type { Intervention } from './intervention';
+import type { LensScan } from './lensScan';
 import type { Room } from './room';
 import type { Synthesis } from './synthesis';
+import type { WorkshopPlaybook } from './workshopPlaybook';
 
 export interface Workshop {
   id: string;
@@ -24,6 +27,11 @@ export interface Workshop {
   synthesis?: Synthesis;
   curveballSuggestion?: CurveballSuggestion;
   demo?: DemoSession;
+  playbook?: WorkshopPlaybook;
+  context?: string;
+  successCriteria?: string;
+  lensScan?: LensScan;
+  interventions?: Intervention[];
   createdAt: string;
   updatedAt: string;
 }

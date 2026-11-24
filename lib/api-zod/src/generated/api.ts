@@ -31,7 +31,8 @@ export const ListWorkshopsResponseItem = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -52,24 +53,65 @@ export const ListWorkshopsResponseItem = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(listWorkshopsResponseCurveballSuggestionContentMax),
@@ -97,6 +139,50 @@ export const ListWorkshopsResponseItem = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -116,6 +202,10 @@ export const createWorkshopBodyStagesItemMax = 150;
 
 export const createWorkshopBodyStagesMax = 10;
 
+export const createWorkshopBodyContextMax = 12000;
+
+export const createWorkshopBodySuccessCriteriaMax = 2000;
+
 
 
 export const CreateWorkshopBody = zod.object({
@@ -123,7 +213,10 @@ export const CreateWorkshopBody = zod.object({
   "topic": zod.string().min(1).max(createWorkshopBodyTopicMax),
   "persona": zod.string().min(1).max(createWorkshopBodyPersonaMax),
   "roomCount": zod.int().min(createWorkshopBodyRoomCountMin).max(createWorkshopBodyRoomCountMax),
-  "stages": zod.array(zod.string().min(1).max(createWorkshopBodyStagesItemMax)).min(1).max(createWorkshopBodyStagesMax)
+  "stages": zod.array(zod.string().min(1).max(createWorkshopBodyStagesItemMax)).min(1).max(createWorkshopBodyStagesMax),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().max(createWorkshopBodyContextMax).optional(),
+  "successCriteria": zod.string().max(createWorkshopBodySuccessCriteriaMax).optional()
 })
 
 export const createWorkshopResponseCurveballSuggestionContentMax = 2000;
@@ -149,7 +242,8 @@ export const CreateWorkshopResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -170,24 +264,65 @@ export const CreateWorkshopResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(createWorkshopResponseCurveballSuggestionContentMax),
@@ -215,6 +350,50 @@ export const CreateWorkshopResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -243,7 +422,8 @@ export const LoadSampleWorkshopResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -264,24 +444,65 @@ export const LoadSampleWorkshopResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(loadSampleWorkshopResponseCurveballSuggestionContentMax),
@@ -309,6 +530,50 @@ export const LoadSampleWorkshopResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -337,7 +602,8 @@ export const CreateDemoWorkshopResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -358,24 +624,65 @@ export const CreateDemoWorkshopResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(createDemoWorkshopResponseCurveballSuggestionContentMax),
@@ -403,6 +710,806 @@ export const CreateDemoWorkshopResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const loadVentureSampleResponseCurveballSuggestionContentMax = 2000;
+
+
+
+export const LoadVentureSampleResponse = zod.object({
+  "id": zod.string(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "topic": zod.string(),
+  "persona": zod.string(),
+  "stages": zod.array(zod.string()),
+  "currentStage": zod.int(),
+  "rooms": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "submissions": zod.array(zod.object({
+  "id": zod.string(),
+  "content": zod.string(),
+  "contributor": zod.string(),
+  "participantId": zod.string(),
+  "stage": zod.int(),
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
+})),
+  "notes": zod.array(zod.object({
+  "summary": zod.string(),
+  "coaching": zod.string(),
+  "questions": zod.array(zod.string()),
+  "keyPoints": zod.array(zod.string()),
+  "stage": zod.int(),
+  "source": zod.string(),
+  "createdAt": zod.string()
+}))
+})),
+  "curveballs": zod.array(zod.object({
+  "content": zod.string(),
+  "createdAt": zod.string()
+})),
+  "synthesis": zod.object({
+  "themes": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "tensions": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "gaps": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "debriefPrompts": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
+}).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(loadVentureSampleResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const ScanWorkshopParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const scanWorkshopResponseCurveballSuggestionContentMax = 2000;
+
+
+
+export const ScanWorkshopResponse = zod.object({
+  "id": zod.string(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "topic": zod.string(),
+  "persona": zod.string(),
+  "stages": zod.array(zod.string()),
+  "currentStage": zod.int(),
+  "rooms": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "submissions": zod.array(zod.object({
+  "id": zod.string(),
+  "content": zod.string(),
+  "contributor": zod.string(),
+  "participantId": zod.string(),
+  "stage": zod.int(),
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
+})),
+  "notes": zod.array(zod.object({
+  "summary": zod.string(),
+  "coaching": zod.string(),
+  "questions": zod.array(zod.string()),
+  "keyPoints": zod.array(zod.string()),
+  "stage": zod.int(),
+  "source": zod.string(),
+  "createdAt": zod.string()
+}))
+})),
+  "curveballs": zod.array(zod.object({
+  "content": zod.string(),
+  "createdAt": zod.string()
+})),
+  "synthesis": zod.object({
+  "themes": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "tensions": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "gaps": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "debriefPrompts": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
+}).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(scanWorkshopResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SendInterventionParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const sendInterventionBodyQuestionMin = 5;
+export const sendInterventionBodyQuestionMax = 2000;
+
+export const sendInterventionBodyRoomIdsMax = 6;
+
+
+
+export const SendInterventionBody = zod.object({
+  "question": zod.string().min(sendInterventionBodyQuestionMin).max(sendInterventionBodyQuestionMax),
+  "roomIds": zod.array(zod.string()).min(1).max(sendInterventionBodyRoomIdsMax),
+  "findingId": zod.string().optional()
+})
+
+export const sendInterventionResponseCurveballSuggestionContentMax = 2000;
+
+
+
+export const SendInterventionResponse = zod.object({
+  "id": zod.string(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "topic": zod.string(),
+  "persona": zod.string(),
+  "stages": zod.array(zod.string()),
+  "currentStage": zod.int(),
+  "rooms": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "submissions": zod.array(zod.object({
+  "id": zod.string(),
+  "content": zod.string(),
+  "contributor": zod.string(),
+  "participantId": zod.string(),
+  "stage": zod.int(),
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
+})),
+  "notes": zod.array(zod.object({
+  "summary": zod.string(),
+  "coaching": zod.string(),
+  "questions": zod.array(zod.string()),
+  "keyPoints": zod.array(zod.string()),
+  "stage": zod.int(),
+  "source": zod.string(),
+  "createdAt": zod.string()
+}))
+})),
+  "curveballs": zod.array(zod.object({
+  "content": zod.string(),
+  "createdAt": zod.string()
+})),
+  "synthesis": zod.object({
+  "themes": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "tensions": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "gaps": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "debriefPrompts": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
+}).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(sendInterventionResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const ReviewInterventionParams = zod.object({
+  "code": zod.coerce.string(),
+  "interventionId": zod.coerce.string()
+})
+
+export const reviewInterventionBodyNoteMin = 5;
+export const reviewInterventionBodyNoteMax = 2000;
+
+
+
+export const ReviewInterventionBody = zod.object({
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "note": zod.string().min(reviewInterventionBodyNoteMin).max(reviewInterventionBodyNoteMax)
+})
+
+export const reviewInterventionResponseCurveballSuggestionContentMax = 2000;
+
+
+
+export const ReviewInterventionResponse = zod.object({
+  "id": zod.string(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "topic": zod.string(),
+  "persona": zod.string(),
+  "stages": zod.array(zod.string()),
+  "currentStage": zod.int(),
+  "rooms": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "submissions": zod.array(zod.object({
+  "id": zod.string(),
+  "content": zod.string(),
+  "contributor": zod.string(),
+  "participantId": zod.string(),
+  "stage": zod.int(),
+  "createdAt": zod.string(),
+  "source": zod.string().optional(),
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
+})),
+  "notes": zod.array(zod.object({
+  "summary": zod.string(),
+  "coaching": zod.string(),
+  "questions": zod.array(zod.string()),
+  "keyPoints": zod.array(zod.string()),
+  "stage": zod.int(),
+  "source": zod.string(),
+  "createdAt": zod.string()
+}))
+})),
+  "curveballs": zod.array(zod.object({
+  "content": zod.string(),
+  "createdAt": zod.string()
+})),
+  "synthesis": zod.object({
+  "themes": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "tensions": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "gaps": zod.array(zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "rooms": zod.array(zod.string()),
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
+})),
+  "debriefPrompts": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
+}).optional(),
+  "curveballSuggestion": zod.object({
+  "content": zod.string().min(1).max(reviewInterventionResponseCurveballSuggestionContentMax),
+  "rationale": zod.string(),
+  "evidence": zod.array(zod.string()),
+  "rooms": zod.array(zod.string()),
+  "source": zod.string(),
+  "generatedAt": zod.string(),
+  "stage": zod.int(),
+  "submissionCount": zod.int(),
+  "curveballCount": zod.int()
+}).optional(),
+  "demo": zod.object({
+  "participants": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "roomId": zod.string(),
+  "perspective": zod.string()
+})),
+  "rounds": zod.array(zod.object({
+  "number": zod.int(),
+  "stage": zod.int(),
+  "curveballCount": zod.int(),
+  "createdAt": zod.string(),
+  "responseCount": zod.int()
+}))
+}).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -435,7 +1542,8 @@ export const RunDemoRoundResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -456,24 +1564,65 @@ export const RunDemoRoundResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(runDemoRoundResponseCurveballSuggestionContentMax),
@@ -501,6 +1650,50 @@ export const RunDemoRoundResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -533,7 +1726,8 @@ export const GetWorkshopResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -554,24 +1748,65 @@ export const GetWorkshopResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(getWorkshopResponseCurveballSuggestionContentMax),
@@ -599,6 +1834,50 @@ export const GetWorkshopResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -640,7 +1919,8 @@ export const UpdateWorkshopResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -661,24 +1941,65 @@ export const UpdateWorkshopResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(updateWorkshopResponseCurveballSuggestionContentMax),
@@ -706,6 +2027,50 @@ export const UpdateWorkshopResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -727,7 +2092,8 @@ export const submitIdeaBodyParticipantIdMax = 80;
 export const SubmitIdeaBody = zod.object({
   "content": zod.string().min(1).max(submitIdeaBodyContentMax),
   "contributor": zod.string().max(submitIdeaBodyContributorMax).optional(),
-  "participantId": zod.string().max(submitIdeaBodyParticipantIdMax).optional()
+  "participantId": zod.string().max(submitIdeaBodyParticipantIdMax).optional(),
+  "interventionId": zod.string().optional()
 })
 
 export const submitIdeaResponseCurveballSuggestionContentMax = 2000;
@@ -753,7 +2119,8 @@ export const SubmitIdeaResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -774,24 +2141,65 @@ export const SubmitIdeaResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(submitIdeaResponseCurveballSuggestionContentMax),
@@ -819,6 +2227,50 @@ export const SubmitIdeaResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -852,7 +2304,8 @@ export const FacilitateRoomResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -873,24 +2326,65 @@ export const FacilitateRoomResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(facilitateRoomResponseCurveballSuggestionContentMax),
@@ -918,6 +2412,50 @@ export const FacilitateRoomResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -950,7 +2488,8 @@ export const SuggestCurveballResponse = zod.object({
   "stage": zod.int(),
   "createdAt": zod.string(),
   "source": zod.string().optional(),
-  "demoRound": zod.int().optional()
+  "demoRound": zod.int().optional(),
+  "interventionId": zod.string().optional()
 })),
   "notes": zod.array(zod.object({
   "summary": zod.string(),
@@ -971,24 +2510,65 @@ export const SuggestCurveballResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 }).optional(),
   "curveballSuggestion": zod.object({
   "content": zod.string().min(1).max(suggestCurveballResponseCurveballSuggestionContentMax),
@@ -1016,6 +2596,50 @@ export const SuggestCurveballResponse = zod.object({
   "responseCount": zod.int()
 }))
 }).optional(),
+  "playbook": zod.enum(['venture-validation', 'case-analysis', 'open-workshop']).optional(),
+  "context": zod.string().optional(),
+  "successCriteria": zod.string().optional(),
+  "lensScan": zod.object({
+  "id": zod.string(),
+  "generatedAt": zod.string(),
+  "source": zod.string(),
+  "submissionCount": zod.int(),
+  "stage": zod.int(),
+  "fingerprint": zod.string(),
+  "findings": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.enum(['not-discussed', 'unsupported', 'tension', 'out-of-scope']),
+  "observation": zod.string(),
+  "whyItMatters": zod.string(),
+  "question": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+}))
+}).optional(),
+  "interventions": zod.array(zod.object({
+  "id": zod.string(),
+  "findingId": zod.string().optional(),
+  "title": zod.string(),
+  "question": zod.string(),
+  "rationale": zod.string(),
+  "roomIds": zod.array(zod.string()),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})),
+  "createdAt": zod.string(),
+  "stage": zod.int(),
+  "status": zod.enum(['open', 'addressed', 'needs-work']),
+  "reviewNote": zod.string().optional(),
+  "reviewedAt": zod.string().optional(),
+  "reviewedSubmissionIds": zod.array(zod.string()).optional()
+})).optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -1030,24 +2654,65 @@ export const GenerateSynthesisResponse = zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "tensions": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "gaps": zod.array(zod.object({
   "title": zod.string(),
   "description": zod.string(),
   "rooms": zod.array(zod.string()),
-  "whyItMatters": zod.string()
+  "whyItMatters": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+})).optional()
 })),
   "debriefPrompts": zod.array(zod.string()),
   "source": zod.string(),
   "generatedAt": zod.string(),
-  "submissionCount": zod.int()
+  "submissionCount": zod.int(),
+  "validationBrief": zod.object({
+  "executiveSummary": zod.string(),
+  "evidenceAssessment": zod.string(),
+  "experiments": zod.array(zod.object({
+  "title": zod.string(),
+  "hypothesis": zod.string(),
+  "method": zod.string(),
+  "owner": zod.string(),
+  "timeframe": zod.string(),
+  "successMetric": zod.string(),
+  "risk": zod.string(),
+  "evidence": zod.array(zod.object({
+  "submissionId": zod.string(),
+  "roomId": zod.string(),
+  "quote": zod.string()
+}))
+})),
+  "shifts": zod.array(zod.object({
+  "roomId": zod.string(),
+  "beforeSubmissionId": zod.string(),
+  "afterSubmissionId": zod.string(),
+  "interventionId": zod.string().optional(),
+  "description": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+}).optional()
 })
 
 

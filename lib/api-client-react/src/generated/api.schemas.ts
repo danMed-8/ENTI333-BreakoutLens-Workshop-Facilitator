@@ -5,6 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type WorkshopInputPlaybook = typeof WorkshopInputPlaybook[keyof typeof WorkshopInputPlaybook];
+
+
+export const WorkshopInputPlaybook = {
+  'venture-validation': 'venture-validation',
+  'case-analysis': 'case-analysis',
+  'open-workshop': 'open-workshop',
+} as const;
+
 export interface WorkshopInput {
   /**
      * @minLength 1
@@ -33,6 +42,11 @@ export interface WorkshopInput {
      * @items.maxLength 150
      */
   stages: string[];
+  playbook?: WorkshopInputPlaybook;
+  /** @maxLength 12000 */
+  context?: string;
+  /** @maxLength 2000 */
+  successCriteria?: string;
 }
 
 export interface WorkshopUpdate {
@@ -54,6 +68,7 @@ export interface SubmissionInput {
   contributor?: string;
   /** @maxLength 80 */
   participantId?: string;
+  interventionId?: string;
 }
 
 export interface Submission {
@@ -65,6 +80,7 @@ export interface Submission {
   createdAt: string;
   source?: string;
   demoRound?: number;
+  interventionId?: string;
 }
 
 export interface FacilitationNote {
@@ -84,11 +100,45 @@ export interface Room {
   notes: FacilitationNote[];
 }
 
+export interface EvidenceRef {
+  submissionId: string;
+  roomId: string;
+  quote: string;
+}
+
 export interface Insight {
   title: string;
   description: string;
   rooms: string[];
   whyItMatters: string;
+  evidence?: EvidenceRef[];
+}
+
+export interface ValidationExperiment {
+  title: string;
+  hypothesis: string;
+  method: string;
+  owner: string;
+  timeframe: string;
+  successMetric: string;
+  risk: string;
+  evidence: EvidenceRef[];
+}
+
+export interface ProposalShift {
+  roomId: string;
+  beforeSubmissionId: string;
+  afterSubmissionId: string;
+  interventionId?: string;
+  description: string;
+}
+
+export interface ValidationBrief {
+  executiveSummary: string;
+  evidenceAssessment: string;
+  experiments: ValidationExperiment[];
+  shifts: ProposalShift[];
+  limitations: string[];
 }
 
 export interface Synthesis {
@@ -99,6 +149,95 @@ export interface Synthesis {
   source: string;
   generatedAt: string;
   submissionCount: number;
+  validationBrief?: ValidationBrief;
+}
+
+export type LensFindingCategory = typeof LensFindingCategory[keyof typeof LensFindingCategory];
+
+
+export const LensFindingCategory = {
+  'not-discussed': 'not-discussed',
+  unsupported: 'unsupported',
+  tension: 'tension',
+  'out-of-scope': 'out-of-scope',
+} as const;
+
+export interface LensFinding {
+  id: string;
+  title: string;
+  category: LensFindingCategory;
+  observation: string;
+  whyItMatters: string;
+  question: string;
+  roomIds: string[];
+  evidence: EvidenceRef[];
+}
+
+export interface LensScan {
+  id: string;
+  generatedAt: string;
+  source: string;
+  submissionCount: number;
+  stage: number;
+  fingerprint: string;
+  findings: LensFinding[];
+}
+
+export interface InterventionInput {
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  question: string;
+  /**
+     * @minItems 1
+     * @maxItems 6
+     */
+  roomIds: string[];
+  findingId?: string;
+}
+
+export type InterventionReviewStatus = typeof InterventionReviewStatus[keyof typeof InterventionReviewStatus];
+
+
+export const InterventionReviewStatus = {
+  open: 'open',
+  addressed: 'addressed',
+  'needs-work': 'needs-work',
+} as const;
+
+export interface InterventionReview {
+  status: InterventionReviewStatus;
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  note: string;
+}
+
+export type InterventionStatus = typeof InterventionStatus[keyof typeof InterventionStatus];
+
+
+export const InterventionStatus = {
+  open: 'open',
+  addressed: 'addressed',
+  'needs-work': 'needs-work',
+} as const;
+
+export interface Intervention {
+  id: string;
+  findingId?: string;
+  title: string;
+  question: string;
+  rationale: string;
+  roomIds: string[];
+  evidence: EvidenceRef[];
+  createdAt: string;
+  stage: number;
+  status: InterventionStatus;
+  reviewNote?: string;
+  reviewedAt?: string;
+  reviewedSubmissionIds?: string[];
 }
 
 export interface Curveball {
@@ -142,6 +281,15 @@ export interface DemoSession {
   rounds: DemoRound[];
 }
 
+export type WorkshopPlaybook = typeof WorkshopPlaybook[keyof typeof WorkshopPlaybook];
+
+
+export const WorkshopPlaybook = {
+  'venture-validation': 'venture-validation',
+  'case-analysis': 'case-analysis',
+  'open-workshop': 'open-workshop',
+} as const;
+
 export interface Workshop {
   id: string;
   code: string;
@@ -155,6 +303,11 @@ export interface Workshop {
   synthesis?: Synthesis;
   curveballSuggestion?: CurveballSuggestion;
   demo?: DemoSession;
+  playbook?: WorkshopPlaybook;
+  context?: string;
+  successCriteria?: string;
+  lensScan?: LensScan;
+  interventions?: Intervention[];
   createdAt: string;
   updatedAt: string;
 }

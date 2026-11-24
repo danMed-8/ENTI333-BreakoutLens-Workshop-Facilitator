@@ -9,16 +9,15 @@ import {
 } from "@workspace/api-zod";
 import { listWorkshops, getWorkshop, saveNewWorkshop, mutateWorkshop, findRoom, HttpError, now } from "../lib/workshop-store";
 import { createSample } from "../lib/sample";
-import { generateNote, synthesize, suggestCurveball } from "../lib/ai";
+import { generateNote, suggestCurveball } from "../lib/ai";
 import { createDemoWorkshop, generateDemoRound, applyDemoRound, demoContext } from "../lib/demo";
+import { validationSynthesis } from "../lib/intelligence";
+import { withBusy } from "../lib/analysis-lock";
+import intelligenceRouter from "./intelligence";
+import { analysisFingerprint } from "../lib/evidence";
 
 const router:IRouter=Router();
-const busy=new Set<string>();
-async function withBusy<T>(key:string,fn:()=>Promise<T>):Promise<T>{
-  if(busy.has(key)) throw new HttpError(409,"An analysis is already running here. Please wait.");
-  busy.add(key);
-  try{return await fn();}finally{busy.delete(key);}
-}
+router.use(intelligenceRouter);
 router.get("/workshops",async (_req,res):Promise<void>=>{
   res.json(ListWorkshopsResponse.parse(await listWorkshops()));
 });
@@ -69,7 +68,10 @@ router.post("/workshops/:code/rooms/:roomId/submissions",async(req,res):Promise<
   if(!input.content.trim()) throw new HttpError(400,"Enter an idea before submitting.");
   const w=await mutateWorkshop(code,w=>{
     const room=findRoom(w,roomId);
-    room.submissions.push({id:randomUUID(),content:input.content.trim(),contributor:input.contributor?.trim()||"Anonymous",participantId:input.participantId?.trim()||randomUUID(),stage:w.currentStage,createdAt:now()});
+    if(input.interventionId && !w.interventions?.some(i=>i.id===input.interventionId&&i.roomIds.includes(roomId)))
+      throw new HttpError(400,"That question was not sent to this room.");
+    room.submissions.push({id:randomUUID(),content:input.content.trim(),contributor:input.contributor?.trim()||"Anonymous",participantId:input.participantId?.trim()||randomUUID(),stage:w.currentStage,createdAt:now(),
+      ...(input.interventionId?{interventionId:input.interventionId}:{})});
     delete w.synthesis;
   });
   res.status(201).json(GetWorkshopResponse.parse(w));
@@ -106,9 +108,9 @@ router.post("/workshops/:code/synthesis",async(req,res):Promise<void>=>{
   const report=await withBusy(`synthesis:${code.toUpperCase()}`,async()=>{
     const snapshot=await getWorkshop(code);
     if(!snapshot.rooms.some(r=>r.submissions.length)) throw new HttpError(400,"Collect at least one room submission before generating a report.");
-    const report=await synthesize(snapshot);
+    const report=await validationSynthesis(snapshot);
     await mutateWorkshop(code,w=>{
-      if(w.updatedAt!==snapshot.updatedAt) throw new HttpError(409,"Workshop responses changed during analysis. Generate again to include the latest ideas.");
+      if(analysisFingerprint(w)!==analysisFingerprint(snapshot)) throw new HttpError(409,"Workshop responses changed during analysis. Generate again to include the latest ideas.");
       w.synthesis=report;
     });
     return report;

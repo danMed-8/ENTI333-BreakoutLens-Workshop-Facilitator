@@ -15,4 +15,5 @@ export interface Submission {
   createdAt: string;
   source?: string;
   demoRound?: number;
+  interventionId?: string;
 }

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { WorkshopInputPlaybook } from './workshopInputPlaybook';
 
 export interface WorkshopInput {
   /**
@@ -34,4 +35,9 @@ export interface WorkshopInput {
      * @items.maxLength 150
      */
   stages: string[];
+  playbook?: WorkshopInputPlaybook;
+  /** @maxLength 12000 */
+  context?: string;
+  /** @maxLength 2000 */
+  successCriteria?: string;
 }

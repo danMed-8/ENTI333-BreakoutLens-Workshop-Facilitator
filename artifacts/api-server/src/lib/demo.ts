@@ -1,29 +1,27 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod/v4";
 import { ask } from "./ai";
-import { HttpError, now, saveNewWorkshop, stages, type Workshop } from "./workshop-store";
+import { HttpError, now, saveNewWorkshop, type Workshop } from "./workshop-store";
 import { logger } from "./logger";
 import { demoRoundSchema } from "./demo-response";
+import { configureVentureRooms, ventureInput } from "./venture-sample";
 
 export function createDemoWorkshop() {
-  return saveNewWorkshop({
-    title:"Live AI Demo — Rethinking the campus commute",
-    topic:"How might we reduce single-occupancy car trips to campus by 30% by 2030 while making commuting more affordable for students?",
-    persona:"Campus Policy & Ethics Reviewer",roomCount:3,stages,
-  },w=>{
+  return saveNewWorkshop({...ventureInput,title:"Live AI Demo — Launch Lab"},w=>{
+    configureVentureRooms(w);
     w.demo={rounds:[],participants:[
-      {id:"demo-maya",name:"Maya",roomId:"1",perspective:"Transit advocate: favor a free frequent electric shuttle and expanded student bus passes; initially assume demand will follow frequency."},
-      {id:"demo-jordan",name:"Jordan",roomId:"1",perspective:"Student budget representative: question transit subsidies and empty buses; favor modest pilots with clear costs and ridership evidence."},
-      {id:"demo-sam",name:"Sam",roomId:"2",perspective:"Cycling society organizer: favor protected bike lanes and subsidized e-bike rentals; initially prioritize emissions and fast infrastructure improvements."},
-      {id:"demo-priya",name:"Priya",roomId:"2",perspective:"Year-round commuter: question winter cycling uptake and fees; favor safety, reliable connections, and inexpensive reversible tests."},
-      {id:"demo-riley",name:"Riley",roomId:"3",perspective:"Regional commuter student: favor voluntary carpool matching and priority parking for people beyond transit routes; skeptical of car bans."},
-      {id:"demo-morgan",name:"Morgan",roomId:"3",perspective:"Campus operations representative: question unverified carpool demand and enforcement costs; favor operational feasibility and measurable adoption."},
+      {id:"demo-maya",name:"Maya",roomId:"1",perspective:"RePlate founder: sell surplus campus meals at a discount; initially assume lower prices guarantee demand and prioritize building the app."},
+      {id:"demo-jordan",name:"Jordan",roomId:"1",perspective:"RePlate operations lead: question pickup reliability, food safety, dining hall incentives and unsupported willingness-to-pay assumptions; favor a manual test."},
+      {id:"demo-sam",name:"Sam",roomId:"2",perspective:"SkillSwap founder: student tutoring marketplace with a 15% commission; initially assume tutors and students will both join if the app is polished."},
+      {id:"demo-priya",name:"Priya",roomId:"2",perspective:"SkillSwap discovery lead: challenge two-sided acquisition and who pays; consider a department-funded alternative and small concierge pilot."},
+      {id:"demo-riley",name:"Riley",roomId:"3",perspective:"StudySpace founder: real-time quiet-seat availability with a $4 monthly student subscription; initially prioritize sensors and a mobile app."},
+      {id:"demo-morgan",name:"Morgan",roomId:"3",perspective:"StudySpace feasibility lead: question whether students pay for free library seats; favor manually updated availability and evidence before infrastructure."},
     ]};
   });
 }
 
 export function demoContext(w:Workshop) {
-  return JSON.stringify({stage:w.currentStage,curveballs:w.curveballs,rooms:w.rooms,demo:w.demo});
+  return JSON.stringify({stage:w.currentStage,curveballs:w.curveballs,rooms:w.rooms,demo:w.demo,interventions:w.interventions});
 }
 export async function generateDemoRound(w:Workshop) {
   if(!w.demo) throw new HttpError(400,"This is not a live AI demo. Start a live AI demo from the dashboard.");
@@ -37,10 +35,13 @@ STAGE 2 (index 1): explicitly critique an assumption from your own earlier propo
 STAGE 3 (index 2 or final): build on earlier stages with a concrete risk/mitigation, a proposed named role to own the next action, a timeframe, and measurable success criteria; make differences between roles visible.
 REQUIRED STRUCTURED FIELDS: at stage index 1 every response MUST also include nonempty string fields challengedAssumption, revision, validationTest. At stage index 2 or greater every response MUST also include nonempty string fields nextAction, owner (a proposed role, not a real assignment), timeframe, successMeasure (include a numeric target), risk, mitigation. Include these alongside participantId and content in each response object. Keep content to a short summary; the structured fields will be displayed with it.
 On repeat rounds within a stage add something new, answer room facilitation questions, and acknowledge a prior room contribution instead of repeating.
+Each room may have targetedQuestions. Every participant in that room MUST answer its latest open targeted question with a concrete change or a reasoned disagreement; do not answer questions targeted at other rooms. The server links your reply to that question. Questions are not evidence that research has been done.
 If ANY curveballs have been pushed, every response must explicitly address the latest curveball with a concrete change to its proposal; treat all previous curveballs as continuing constraints. Never invent a new curveball or advance the stage. Only the facilitator controls these. Use the custom stage title if provided.`,
       {topic:w.topic,stageIndex:w.currentStage,stageTitle:w.stages[w.currentStage],round:w.demo.rounds.length+1,
+        playbook:w.playbook,organizerMaterial:w.context,successCriteria:w.successCriteria,
         participants:w.demo.participants,curveballs:w.curveballs,
-        rooms:w.rooms.map(r=>({id:r.id,name:r.name,submissions:r.submissions,notes:r.notes})),
+        rooms:w.rooms.map(r=>({id:r.id,name:r.name,submissions:r.submissions,notes:r.notes,
+          targetedQuestions:(w.interventions||[]).filter(i=>i.roomIds.includes(r.id)&&i.status!=="addressed")})),
       },responseSchema);
   }catch{
     logger.warn("Live demo participant generation failed; no simulated responses saved");
@@ -82,8 +83,9 @@ export function applyDemoRound(w:Workshop,responses:Awaited<ReturnType<typeof ge
   for(const p of demo.participants) {
     const content=responses.find(r=>r.participantId===p.id)!.content.trim();
     const room=w.rooms.find(r=>r.id===p.roomId)!;
+    const question=(w.interventions||[]).filter(i=>i.roomIds.includes(p.roomId)&&i.status!=="addressed").at(-1);
     room.submissions.push({id:randomUUID(),content,contributor:`${p.name} (AI)`,participantId:p.id,
-      stage:w.currentStage,createdAt,source:"ai-demo",demoRound:number});
+      stage:w.currentStage,createdAt,source:"ai-demo",demoRound:number,...(question?{interventionId:question.id}:{})});
   }
   demo.rounds.push({number,stage:w.currentStage,curveballCount:w.curveballs.length,createdAt,responseCount:responses.length});
   delete w.synthesis;

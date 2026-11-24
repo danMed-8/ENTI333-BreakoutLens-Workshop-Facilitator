@@ -51,6 +51,59 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/venture-sample:
+    post:
+      operationId: loadVentureSample
+      responses:
+        "201":
+          description: Ready-to-explore venture validation workshop
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/lens:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: scanWorkshop
+      responses:
+        "200":
+          description: Workshop with evidence-linked cross-room findings
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/interventions:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: sendIntervention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/InterventionInput"}
+      responses:
+        "201":
+          description: Approved question sent to selected rooms
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/interventions/{interventionId}:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: interventionId, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: reviewIntervention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/InterventionReview"}
+      responses:
+        "200":
+          description: Facilitator assessment saved
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
   /workshops/{code}/demo-round:
     parameters:
       - {name: code, in: path, required: true, schema: {type: string}}
@@ -161,6 +214,9 @@ components:
         persona: {type: string, minLength: 1, maxLength: 2000}
         roomCount: {type: integer, minimum: 2, maximum: 6}
         stages: {type: array, minItems: 1, maxItems: 10, items: {type: string, minLength: 1, maxLength: 150}}
+        playbook: {type: string, enum: [venture-validation, case-analysis, open-workshop]}
+        context: {type: string, maxLength: 12000}
+        successCriteria: {type: string, maxLength: 2000}
     WorkshopUpdate:
       type: object
       properties:
@@ -173,6 +229,7 @@ components:
         content: {type: string, minLength: 1, maxLength: 5000}
         contributor: {type: string, maxLength: 80}
         participantId: {type: string, maxLength: 80}
+        interventionId: {type: string}
     Submission:
       type: object
       required: [id, content, contributor, participantId, stage, createdAt]
@@ -185,6 +242,7 @@ components:
         createdAt: {type: string}
         source: {type: string}
         demoRound: {type: integer}
+        interventionId: {type: string}
     FacilitationNote:
       type: object
       required: [summary, coaching, questions, keyPoints, stage, source, createdAt]
@@ -212,6 +270,7 @@ components:
         description: {type: string}
         rooms: {type: array, items: {type: string}}
         whyItMatters: {type: string}
+        evidence: {type: array, items: {$ref: "#/components/schemas/EvidenceRef"}}
     Synthesis:
       type: object
       required: [themes, tensions, gaps, debriefPrompts, source, generatedAt, submissionCount]
@@ -223,6 +282,97 @@ components:
         source: {type: string}
         generatedAt: {type: string}
         submissionCount: {type: integer}
+        validationBrief: {$ref: "#/components/schemas/ValidationBrief"}
+    EvidenceRef:
+      type: object
+      required: [submissionId, roomId, quote]
+      properties:
+        submissionId: {type: string}
+        roomId: {type: string}
+        quote: {type: string}
+    LensFinding:
+      type: object
+      required: [id, title, category, observation, whyItMatters, question, roomIds, evidence]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        category: {type: string, enum: [not-discussed, unsupported, tension, out-of-scope]}
+        observation: {type: string}
+        whyItMatters: {type: string}
+        question: {type: string}
+        roomIds: {type: array, items: {type: string}}
+        evidence: {type: array, items: {$ref: "#/components/schemas/EvidenceRef"}}
+    LensScan:
+      type: object
+      required: [id, generatedAt, source, submissionCount, stage, fingerprint, findings]
+      properties:
+        id: {type: string}
+        generatedAt: {type: string}
+        source: {type: string}
+        submissionCount: {type: integer}
+        stage: {type: integer}
+        fingerprint: {type: string}
+        findings: {type: array, items: {$ref: "#/components/schemas/LensFinding"}}
+    InterventionInput:
+      type: object
+      required: [question, roomIds]
+      properties:
+        question: {type: string, minLength: 5, maxLength: 2000}
+        roomIds: {type: array, minItems: 1, maxItems: 6, uniqueItems: true, items: {type: string}}
+        findingId: {type: string}
+    InterventionReview:
+      type: object
+      required: [status, note]
+      properties:
+        status: {type: string, enum: [open, addressed, needs-work]}
+        note: {type: string, minLength: 5, maxLength: 2000}
+    Intervention:
+      type: object
+      required: [id, title, question, rationale, roomIds, evidence, createdAt, stage, status]
+      properties:
+        id: {type: string}
+        findingId: {type: string}
+        title: {type: string}
+        question: {type: string}
+        rationale: {type: string}
+        roomIds: {type: array, items: {type: string}}
+        evidence: {type: array, items: {$ref: "#/components/schemas/EvidenceRef"}}
+        createdAt: {type: string}
+        stage: {type: integer}
+        status: {type: string, enum: [open, addressed, needs-work]}
+        reviewNote: {type: string}
+        reviewedAt: {type: string}
+        reviewedSubmissionIds: {type: array, items: {type: string}}
+    ValidationExperiment:
+      type: object
+      required: [title, hypothesis, method, owner, timeframe, successMetric, risk, evidence]
+      properties:
+        title: {type: string}
+        hypothesis: {type: string}
+        method: {type: string}
+        owner: {type: string}
+        timeframe: {type: string}
+        successMetric: {type: string}
+        risk: {type: string}
+        evidence: {type: array, items: {$ref: "#/components/schemas/EvidenceRef"}}
+    ProposalShift:
+      type: object
+      required: [roomId, beforeSubmissionId, afterSubmissionId, description]
+      properties:
+        roomId: {type: string}
+        beforeSubmissionId: {type: string}
+        afterSubmissionId: {type: string}
+        interventionId: {type: string}
+        description: {type: string}
+    ValidationBrief:
+      type: object
+      required: [executiveSummary, evidenceAssessment, experiments, shifts, limitations]
+      properties:
+        executiveSummary: {type: string}
+        evidenceAssessment: {type: string}
+        experiments: {type: array, items: {$ref: "#/components/schemas/ValidationExperiment"}}
+        shifts: {type: array, items: {$ref: "#/components/schemas/ProposalShift"}}
+        limitations: {type: array, items: {type: string}}
     Curveball:
       type: object
       required: [content, createdAt]
@@ -281,6 +431,11 @@ components:
         synthesis: {$ref: "#/components/schemas/Synthesis"}
         curveballSuggestion: {$ref: "#/components/schemas/CurveballSuggestion"}
         demo: {$ref: "#/components/schemas/DemoSession"}
+        playbook: {type: string, enum: [venture-validation, case-analysis, open-workshop]}
+        context: {type: string}
+        successCriteria: {type: string}
+        lensScan: {$ref: "#/components/schemas/LensScan"}
+        interventions: {type: array, items: {$ref: "#/components/schemas/Intervention"}}
         createdAt: {type: string}
         updatedAt: {type: string}
     HealthStatus:

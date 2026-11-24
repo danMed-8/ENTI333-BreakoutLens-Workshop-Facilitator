@@ -30,6 +30,8 @@ export async function saveNewWorkshop(input: z.infer<typeof CreateWorkshopBody>,
     stages: input.stages.map(s => s.trim()), currentStage: 0,
     rooms: Array.from({ length: input.roomCount }, (_, i) => ({id: String(i + 1), name: `Room ${i + 1}`, submissions: [], notes: []})),
     curveballs: [], createdAt: now(), updatedAt: now(),
+    playbook:input.playbook || "open-workshop",context:input.context?.trim() || "",
+    successCriteria:input.successCriteria?.trim() || "",interventions:[],
   };
   sample?.(document);
   await db.insert(workshopsTable).values({id: document.id, code: document.code, document});

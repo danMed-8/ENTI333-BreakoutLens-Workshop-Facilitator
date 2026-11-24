@@ -4,14 +4,8 @@ import { Loader2, Sparkles, MessagesSquare, Coins, Hand } from "lucide-react";
 import { useRunDemoRound, getListWorkshopsQueryKey } from "@workspace/api-client-react";
 import type { Workshop } from "@workspace/api-client-react";
 import { btnAccent } from "@/components/shell";
-import { roomColor, timeAgo } from "@/lib/bl";
+import { roomColor, timeAgo, stageGuidance } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
-
-const GUIDANCE = [
-  "Stage 1 — participants generate initial ideas from their own perspective.",
-  "Stage 2 — participants challenge and revise proposals already on the board.",
-  "Stage 3 — participants assign owners, name risks and propose success metrics.",
-];
 
 export function apiErrorMessage(e: unknown, fallback: string) {
   const d = (e as { data?: { error?: unknown } } | null)?.data;
@@ -41,10 +35,10 @@ export function DemoPanel({ workshop, onUpdate, onBusyChange }: { workshop: Work
         onUpdate(w);
         qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() });
         const last = w.demo?.rounds[w.demo.rounds.length - 1];
-        toast({ title: "Participants responded", description: last ? `${last.responseCount} new AI-generated contributions in round ${last.number}.` : "New contributions added." });
+        toast({ title: "Simulated teammates responded", description: last ? `${last.responseCount} new AI-generated contributions in round ${last.number}.` : "New contributions added." });
       },
       onError: (e) => {
-        const message=apiErrorMessage(e,"The AI participants could not respond. No submissions were added.");
+        const message=apiErrorMessage(e,"The simulated teammates could not respond. No submissions were added.");
         setFailure(message);
         toast({ title: "Live AI round failed", description: message, variant: "destructive" });
       },
@@ -57,8 +51,8 @@ export function DemoPanel({ workshop, onUpdate, onBusyChange }: { workshop: Work
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-accent"><Sparkles className="h-3.5 w-3.5" />Live AI rehearsal</div>
-          <h3 className="font-display text-2xl font-bold mt-1">Six simulated students</h3>
-          <p className="mt-1 text-sm text-muted-foreground max-w-2xl">All six AI voices are generated together in one round and disagree constructively. Rounds run only when you ask — they never advance stages or send curveballs on their own.</p>
+          <h3 className="font-display text-2xl font-bold mt-1">Six simulated teammates across three teams</h3>
+          <p className="mt-1 text-sm text-muted-foreground max-w-2xl">All six AI voices are generated together in a single live AI call per round, and they disagree constructively. They also reply to open targeted questions sent to their room. Rounds run only when you ask: they never scan, send questions, or advance stages on their own.</p>
         </div>
         <div className="text-right">
           <div className="font-display text-3xl font-extrabold" data-testid="text-demo-rounds">{rounds.length}</div>
@@ -88,15 +82,15 @@ export function DemoPanel({ workshop, onUpdate, onBusyChange }: { workshop: Work
 
       <div className="mt-5 rounded-2xl bg-secondary/60 p-4 flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1 text-sm">
-          <div className="flex items-center gap-2 font-medium"><MessagesSquare className="h-4 w-4 text-accent" /><span data-testid="text-demo-guidance">{GUIDANCE[Math.min(stage, 2)]}</span></div>
+          <div className="flex items-center gap-2 font-medium"><MessagesSquare className="h-4 w-4 text-accent" /><span data-testid="text-demo-guidance">Stage {stage + 1}: {stageGuidance(workshop)}</span></div>
           <div className="mt-1 text-xs text-muted-foreground" data-testid="status-demo-current">
             {answeredCurrent ? `Already responded to stage ${stage + 1} with ${curCurveballs} constraint${curCurveballs === 1 ? "" : "s"}. Another round adds further replies.` : `Not yet responded to stage ${stage + 1}${curCurveballs ? ` with the latest constraint (${curCurveballs} total)` : ""}.`}
           </div>
-          <div className="mt-1 text-xs text-muted-foreground flex items-center gap-1"><Coins className="h-3.5 w-3.5" />Each round makes a live AI call and uses AI credits.</div>
+          <div className="mt-1 text-xs text-muted-foreground flex items-center gap-1"><Coins className="h-3.5 w-3.5" />Each round is one live AI call and uses AI credits.</div>
         </div>
         <button data-testid="button-run-demo-round" className={`${btnAccent} py-3`} disabled={run.isPending} onClick={go}>
           {run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Hand className="h-4 w-4" />}
-          {run.isPending ? "Participants are thinking…" : "Ask participants to respond"}
+          {run.isPending ? "Teammates are thinking…" : "Ask teammates to respond"}
         </button>
       </div>
 
@@ -104,7 +98,7 @@ export function DemoPanel({ workshop, onUpdate, onBusyChange }: { workshop: Work
       <div className="mt-5">
         <div className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Round history</div>
         {rounds.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground rounded-xl border border-dashed p-4" data-testid="state-demo-empty">No rounds yet. The board is empty until you ask the participants to respond.</p>
+          <p className="mt-2 text-sm text-muted-foreground rounded-xl border border-dashed p-4" data-testid="state-demo-empty">No rounds yet. The board stays empty until you ask the simulated teammates to respond.</p>
         ) : (
           <ol className="mt-2 divide-y rounded-xl border">
             {[...rounds].reverse().map((r) => (

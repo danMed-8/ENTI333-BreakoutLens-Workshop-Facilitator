@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Insight } from './insight';
+import type { ValidationBrief } from './validationBrief';
 
 export interface Synthesis {
   themes: Insight[];
@@ -15,4 +16,5 @@ export interface Synthesis {
   source: string;
   generatedAt: string;
   submissionCount: number;
+  validationBrief?: ValidationBrief;
 }

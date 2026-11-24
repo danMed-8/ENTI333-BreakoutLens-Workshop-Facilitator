@@ -1,13 +1,40 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Zap, Loader2, Share2, Telescope, Sparkles, ExternalLink, ShieldAlert } from "lucide-react";
+import { ChevronRight, Zap, Loader2, Share2, Telescope, Sparkles, ExternalLink, ShieldAlert, FileText, Check } from "lucide-react";
 import { useGetWorkshop, getGetWorkshopQueryKey, useUpdateWorkshop, useFacilitateRoom, useGenerateSynthesis, useSuggestCurveball, getListWorkshopsQueryKey } from "@workspace/api-client-react";
 import type { Workshop } from "@workspace/api-client-react";
 import { Shell, Skel, ErrorState, SourceBadge, CopyButton, btnPrimary, btnAccent, btnGhost, field } from "@/components/shell";
-import { usePageTitle, roomColor, timeAgo, absUrl, totalSubs, setLastContext } from "@/lib/bl";
+import { usePageTitle, roomColor, timeAgo, absUrl, totalSubs, setLastContext, playbookOf, stageGuidance, lensFreshness } from "@/lib/bl";
+import { LensPanel } from "@/components/lens-panel";
+import { InterventionsPanel } from "@/components/interventions-panel";
 import { useToast } from "@/hooks/use-toast";
-import { DemoPanel } from "@/components/demo-panel";
+import { DemoPanel, apiErrorMessage } from "@/components/demo-panel";
+
+function Journey({ w }: { w: Workshop }) {
+  const ivs = w.interventions ?? [];
+  const replies = w.rooms.some((r) => r.submissions.some((s) => s.interventionId));
+  const steps: [string, string, boolean][] = [
+    ["Get ideas", "Ask the simulated teammates to respond", (w.demo?.rounds.length ?? 0) > 0],
+    ["Scan", "Run the Lens across all rooms", !!w.lensScan],
+    ["Target", "Review a finding, edit, send to chosen rooms", ivs.length > 0],
+    ["Respond", "Run another round so teams answer", replies],
+    ["Assess", "Review replies and record your judgement", ivs.some((i) => i.status !== "open")],
+    ["Advance", "Move teams to the next stage", w.currentStage > 0],
+    ["Brief", "Generate the validation brief", !!w.synthesis],
+  ];
+  const next = steps.findIndex((x) => !x[2]);
+  return (
+    <ol className="mt-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2" data-testid="list-demo-journey">
+      {steps.map(([t, d, done], i) => (
+        <li key={t} data-testid={`step-journey-${i}`} className={`rounded-xl border p-2.5 text-xs transition-colors ${done ? "bg-[hsl(174_52%_34%/.08)] border-[hsl(174_52%_34%/.35)]" : i === next ? "border-accent bg-accent/5" : "opacity-70"}`}>
+          <div className="flex items-center gap-1.5 font-semibold"><span className={`grid h-4 w-4 place-items-center rounded-full text-[9px] font-mono ${done ? "bg-[hsl(174_52%_34%)] text-white" : i === next ? "bg-accent text-accent-foreground" : "bg-muted"}`}>{done ? <Check className="h-2.5 w-2.5" /> : i + 1}</span>{t}</div>
+          <div className="mt-1 text-muted-foreground leading-snug">{d}</div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function Monitor() {
   const { code = "" } = useParams();
@@ -29,7 +56,7 @@ export default function Monitor() {
   useEffect(() => { setCurve(null); }, [code]);
 
   const apply = (nw: Workshop) => { qc.setQueryData(getGetWorkshopQueryKey(code), nw); qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() }); };
-  const err = (t: string) => () => toast({ title: t, description: "Please try again.", variant: "destructive" });
+  const err = (t: string) => (e: unknown) => toast({ title: t, description: apiErrorMessage(e, "Please try again."), variant: "destructive" });
 
   if (ws.isLoading) return <Shell><Skel className="h-40" /><div className="mt-6 grid md:grid-cols-2 xl:grid-cols-3 gap-4">{[0, 1, 2].map((i) => <Skel key={i} className="h-64" />)}</div></Shell>;
   if (ws.isError || !w) return <Shell><ErrorState title={`No workshop "${code}"`} onRetry={() => ws.refetch()}><Link href="/" className={btnGhost}>Dashboard</Link></ErrorState></Shell>;
@@ -50,6 +77,17 @@ export default function Monitor() {
             <div className="text-xs font-mono uppercase tracking-widest text-muted-foreground flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[hsl(174_52%_34%)] pulse-dot" />Facilitator monitor · refreshing every 3s</div>
             <h1 className="font-display text-3xl sm:text-4xl font-extrabold mt-2" data-testid="text-workshop-title">{w.title}</h1>
             <p className="text-muted-foreground mt-1 max-w-2xl">{w.topic}</p>
+            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+              {playbookOf(w) && <span className="rounded-full bg-secondary px-2.5 py-1 font-medium" data-testid="badge-playbook">{playbookOf(w)!.name}</span>}
+              <span className="rounded-full border px-2.5 py-1 text-muted-foreground" data-testid="text-stage-guidance">Now: {stageGuidance(w)}</span>
+            </div>
+            {(w.successCriteria || w.context) && (
+              <details className="mt-3 max-w-2xl text-sm" data-testid="details-context">
+                <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Success criteria & organizer context</summary>
+                {w.successCriteria && <p className="mt-2"><span className="text-[10px] font-mono uppercase text-muted-foreground block">Success criteria</span>{w.successCriteria}</p>}
+                {w.context && <div className="mt-2"><span className="text-[10px] font-mono uppercase text-muted-foreground block">Context · organizer-provided, unverified</span><p className="whitespace-pre-line max-h-48 overflow-auto rounded-xl bg-secondary/50 p-3 text-xs">{w.context}</p></div>}
+              </details>
+            )}
           </div>
           <div className="rounded-2xl bg-primary text-primary-foreground p-4 min-w-[230px]">
             <div className="text-xs opacity-70">Join code</div>
@@ -82,15 +120,23 @@ export default function Monitor() {
 
       {w.demo && <fieldset disabled={update.isPending || synth.isPending || suggest.isPending || busyRoom !== null} className="mt-6 min-w-0">
         <DemoPanel workshop={w} onUpdate={apply} onBusyChange={setDemoBusy} />
+        <Journey w={w} />
       </fieldset>}
 
-      <div className="mt-6 grid lg:grid-cols-[1fr_340px] gap-6">
+      <div className="mt-6 space-y-6">
+        <LensPanel workshop={w} onUpdate={apply} locked={demoBusy} />
+        <InterventionsPanel workshop={w} onUpdate={apply} locked={demoBusy} />
+      </div>
+      <h2 className="mt-10 font-display text-xl font-bold">Rooms</h2>
+
+      <div className="mt-3 grid lg:grid-cols-[1fr_340px] gap-6">
         <div className="grid md:grid-cols-2 gap-4 content-start">
           {w.rooms.map((r, i) => {
             const note = [...r.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
             const stageN = r.submissions.filter((s) => s.stage === w.currentStage).length;
             const people = new Set(r.submissions.map((s) => s.participantId || `anon:${s.contributor}`)).size;
             const last = r.submissions[r.submissions.length - 1];
+            const openQs = (w.interventions ?? []).filter((iv) => iv.status !== "addressed" && iv.roomIds.includes(r.id)).length;
             const status = r.submissions.length === 0 ? "Quiet" : stageN === 0 ? "Not started this stage" : note && note.stage === w.currentStage ? "Facilitated" : "Active";
             return (
               <article key={r.id} className="rise lift rounded-3xl border bg-card overflow-hidden flex flex-col" style={{ animationDelay: `${i * 50}ms` }} data-testid={`card-room-${r.id}`}>
@@ -98,7 +144,7 @@ export default function Monitor() {
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-lg font-bold">{r.name}</h3>
-                    <span className="text-[11px] font-mono uppercase rounded-full border px-2 py-0.5" data-testid={`status-room-${r.id}`}>{status}</span>
+                    <span className="flex gap-1">{openQs > 0 && <span className="text-[11px] font-mono uppercase rounded-full bg-accent/10 text-accent px-2 py-0.5" data-testid={`count-open-questions-${r.id}`}>{openQs} open Q</span>}<span className="text-[11px] font-mono uppercase rounded-full border px-2 py-0.5" data-testid={`status-room-${r.id}`}>{status}</span></span>
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                     {[["This stage", stageN], ["All ideas", r.submissions.length], ["People", people]].map(([l, v]) => (
@@ -129,8 +175,8 @@ export default function Monitor() {
         <aside className="space-y-4 lg:sticky lg:top-20 self-start">
           <form className="rounded-3xl border-2 border-dashed p-5" style={{ borderColor: "hsl(44 90% 46%)" }}
             onSubmit={(e) => { e.preventDefault(); if (!curveText.trim() || suggest.isPending || demoBusy) return; update.mutate({ code, data: { curveball: curveText.trim() } }, { onSuccess: (nw) => { apply(nw); setCurve(null); toast({ title: "Curveball pushed to every room" }); }, onError: err("Curveball not sent") }); }}>
-            <h3 className="font-display font-bold flex items-center gap-2"><Zap className="h-4 w-4" style={{ color: "hsl(44 90% 40%)" }} />AI curveball</h3>
-            <p className="text-xs text-muted-foreground mt-1">Finds gaps, shared assumptions, and tensions across all rooms. Review first, then push to all {w.rooms.length} rooms.</p>
+            <h3 className="font-display font-bold flex items-center gap-2"><Zap className="h-4 w-4" style={{ color: "hsl(44 90% 40%)" }} />All-room curveball</h3>
+            <p className="text-xs text-muted-foreground mt-1">A hypothetical constraint broadcast to every room at once. For a question aimed at specific rooms, use the Lens above. Review first, then push to all {w.rooms.length} rooms.</p>
             <button type="button" data-testid="button-suggest-curveball" disabled={total === 0 || suggest.isPending || update.isPending || demoBusy}
               className={`${btnAccent} w-full mt-3`}
               onClick={() => suggest.mutate({ code }, {
@@ -158,13 +204,15 @@ export default function Monitor() {
 
           <div className="rounded-3xl bg-primary text-primary-foreground p-5">
             <Telescope className="h-5 w-5 text-accent" />
-            <h3 className="font-display text-lg font-bold mt-2">Cross-room synthesis</h3>
+            <h3 className="font-display text-lg font-bold mt-2">Validation brief</h3>
             <p className="text-sm opacity-75">{total} ideas across {w.rooms.length} rooms. {w.synthesis ? `Last generated ${timeAgo(w.synthesis.generatedAt)}.` : "Not generated yet."}</p>
             <button data-testid="button-generate-synthesis" disabled={total === 0 || synth.isPending || demoBusy} className={`${btnAccent} w-full mt-4`}
               onClick={() => synth.mutate({ code }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetWorkshopQueryKey(code) }); qc.invalidateQueries({ queryKey: getListWorkshopsQueryKey() }); nav(`/workshops/${w.code}/synthesis`); }, onError: err("Synthesis failed") })}>
-              {synth.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{w.synthesis ? "Regenerate synthesis" : "Generate synthesis"}
+              {synth.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{w.synthesis ? "Regenerate brief" : "Generate brief"}
             </button>
-            {w.synthesis && <Link href={`/workshops/${w.code}/synthesis`} data-testid="link-synthesis" className="mt-2 block text-center text-sm underline underline-offset-4 opacity-90">View report</Link>}
+            {w.synthesis && <Link href={`/workshops/${w.code}/synthesis`} data-testid="link-synthesis" className="mt-2 flex items-center justify-center gap-1 text-sm underline underline-offset-4 opacity-90"><FileText className="h-4 w-4" />View brief</Link>}
+            {w.synthesis && w.synthesis.submissionCount !== total && <p className="mt-2 text-xs opacity-75" data-testid="status-brief-stale">{total - w.synthesis.submissionCount} contributions since last brief.</p>}
+            {lensFreshness(w).state === "stale" && <p className="mt-1 text-xs opacity-75">Lens scan is stale; consider rescanning first.</p>}
           </div>
         </aside>
       </div>
