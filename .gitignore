@@ -44,6 +44,11 @@ testem.log
 /typings
 
 # System Files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
 .DS_Store
 Thumbs.db
 

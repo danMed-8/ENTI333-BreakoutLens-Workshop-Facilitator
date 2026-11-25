@@ -19,4 +19,5 @@ export interface Room {
   listening?: RoomListening;
   audioReceipts?: AudioReceipt[];
   coach?: RoomCoachState;
+  locked?: boolean;
 }

@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Loader2, Trash2, X, Plus } from "lucide-react";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { useUpdateWorkshop, useDeleteWorkshop, useListOrganizations, getBrowseLibraryQueryKey, getListOrganizationsQueryKey, getListWorkshopsQueryKey, getGetWorkshopQueryKey } from "@workspace/api-client-react";
+import { useUpdateWorkshop, useDeleteWorkshop, getBrowseLibraryQueryKey, getListOrganizationsQueryKey, getListWorkshopsQueryKey, getGetWorkshopQueryKey } from "@workspace/api-client-react";
 import type { Workshop, WorkshopStatus, WorkshopLibrary,Organization } from "@workspace/api-client-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { apiErrorMessage } from "@/components/demo-panel";
 import { btnPrimary, btnGhost, field } from "@/components/shell";
 import { clearLastContextFor } from "@/lib/bl";
+import { useAccount, activeOrgs } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 
 export const STATUSES: { id: WorkshopStatus; label: string }[] = [
@@ -40,12 +41,15 @@ export function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: str
   );
 }
 
+/** Owner organization picker for new sessions: only your own organizations with an active demo. */
 export function OrgSelect({ value, onChange, testId = "select-organization" }: { value: string | null; onChange: (v: string | null) => void; testId?: string }) {
-  const orgs = useListOrganizations();
+  const account = useAccount();
+  const orgs = activeOrgs(account.data?.organizations);
+  if (account.data && orgs.length === 0) return <p className="text-xs text-destructive" data-testid="text-no-active-org">None of your organizations has an active demo subscription. An admin can reactivate it in organization settings.</p>;
   return (
     <select data-testid={testId} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={`${field} py-2`}>
-      <option value="">General (no organization)</option>
-      {orgs.data?.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      {!value && <option value="" disabled>Choose an organization</option>}
+      {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
     </select>
   );
 }
@@ -55,16 +59,17 @@ export function MetaEditor({ w, onSaved }: { w: Workshop; onSaved?: (nw: Worksho
   const qc = useQueryClient();
   const { toast } = useToast();
   const update = useUpdateWorkshop();
-  const [org, setOrg] = useState<string | null>(w.organizationId ?? null);
+  const account = useAccount();
+  const ownerName = account.data?.organizations.find((o) => o.id === w.organizationId)?.name ?? "Owner organization";
   const [tags, setTags] = useState<string[]>(w.tags ?? []);
   const [status, setStatus] = useState<WorkshopStatus>(w.status ?? "active");
-  const save = () => update.mutate({ code: w.code, data: { organizationId: org, tags, status } }, {
+  const save = () => update.mutate({ code: w.code, data: { tags, status } }, {
     onSuccess: (nw) => { qc.setQueryData(getGetWorkshopQueryKey(w.code), nw); invalidateKnowledge(qc); toast({ title: "Session details saved" }); onSaved?.(nw); },
     onError: (e) => toast({ title: "Could not save", description: apiErrorMessage(e, "Try again."), variant: "destructive" }),
   });
   return (
     <div className="space-y-4" data-testid={`form-meta-${w.code}`}>
-      <label className="block"><span className="text-xs font-medium text-muted-foreground">Organization</span><div className="mt-1"><OrgSelect value={org} onChange={setOrg} /></div></label>
+      <div><span className="text-xs font-medium text-muted-foreground">Owner organization</span><div className="mt-1 rounded-xl border border-dashed bg-secondary/40 px-3.5 py-2 text-sm" data-testid="text-owner-org">{ownerName}</div><p className="mt-1 text-[11px] text-muted-foreground">Fixed when the session was created and cannot be reassigned.</p></div>
       <div><span className="text-xs font-medium text-muted-foreground">Status</span>
         <div className="mt-1 flex gap-1.5">{STATUSES.map((s) => <button type="button" key={s.id} data-testid={`button-status-${s.id}`} onClick={() => setStatus(s.id)} className={`press rounded-full border px-3 py-1 text-xs ${status === s.id ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-secondary"}`}>{s.label}</button>)}</div></div>
       <div><span className="text-xs font-medium text-muted-foreground">Tags</span><div className="mt-1"><TagInput tags={tags} onChange={setTags} /></div></div>

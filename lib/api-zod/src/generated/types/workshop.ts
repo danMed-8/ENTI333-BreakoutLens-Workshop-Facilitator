@@ -13,6 +13,8 @@ import type { LensScan } from './lensScan';
 import type { Room } from './room';
 import type { SavedOutput } from './savedOutput';
 import type { Synthesis } from './synthesis';
+import type { WorkshopInitialRoomPasswordsItem } from './workshopInitialRoomPasswordsItem';
+import type { WorkshopParticipantOrganizationsItem } from './workshopParticipantOrganizationsItem';
 import type { WorkshopPlaybook } from './workshopPlaybook';
 import type { WorkshopReportFormat } from './workshopReportFormat';
 import type { WorkshopStatus } from './workshopStatus';
@@ -39,6 +41,12 @@ export interface Workshop {
   tags?: string[];
   status?: WorkshopStatus;
   outputs?: SavedOutput[];
+  organizerUserId?: string;
+  canOrganize?: boolean;
+  canReadAllRecords?: boolean;
+  participantOrganizations?: WorkshopParticipantOrganizationsItem[];
+  /** Only returned once on creation. Never persisted in workshop JSON or query caches. */
+  initialRoomPasswords?: WorkshopInitialRoomPasswordsItem[];
   lensScan?: LensScan;
   interventions?: Intervention[];
   createdAt: string;

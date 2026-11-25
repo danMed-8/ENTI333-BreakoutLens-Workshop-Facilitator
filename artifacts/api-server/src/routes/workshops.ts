@@ -14,6 +14,7 @@ import { generateNote, suggestCurveball } from "../lib/ai";
 import { createDemoWorkshop, generateDemoRound, applyDemoRound, demoContext } from "../lib/demo";
 import { generateWorkshopSynthesis } from "../lib/workshop-report";
 import { withBusy } from "../lib/analysis-lock";
+import { userActor } from "../lib/access-context";
 import intelligenceRouter from "./intelligence";
 import { analysisFingerprint } from "../lib/evidence";
 
@@ -79,7 +80,8 @@ router.post("/workshops/:code/rooms/:roomId/submissions",async(req,res):Promise<
     const room=findRoom(w,roomId);
     if(input.interventionId && !w.interventions?.some(i=>i.id===input.interventionId&&i.roomIds.includes(roomId)))
       throw new HttpError(400,"That question was not sent to this room.");
-    room.submissions.push({id:randomUUID(),content:input.content.trim(),contributor:input.contributor?.trim()||"Anonymous",participantId:input.participantId?.trim()||randomUUID(),stage:w.currentStage,createdAt:now(),
+    const a=userActor();
+    room.submissions.push({id:randomUUID(),content:input.content.trim(),contributor:a.name||"Team member",participantId:a.userId,stage:w.currentStage,createdAt:now(),
       ...(input.interventionId?{interventionId:input.interventionId}:{})});
     markReportStale(w);
   });

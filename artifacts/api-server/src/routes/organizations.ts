@@ -5,6 +5,7 @@ import { listOrganizations,createOrganization,getOrganization,organizationWorksh
 import { summarizeOrganization } from "../lib/organization-summary";
 import { browseLibrary,HttpError } from "../lib/workshop-store";
 import { withBusy } from "../lib/analysis-lock";
+import { membership } from "../lib/access-policy";
 
 const router:IRouter=Router();
 router.get("/organizations",async(_req,res):Promise<void>=>{
@@ -19,6 +20,7 @@ router.get("/organizations/:organizationId",async(req,res):Promise<void>=>{
 });
 router.post("/organizations/:organizationId/summary",async(req,res):Promise<void>=>{
   const {organizationId}=GenerateOrganizationSummaryParams.parse(req.params);
+  await membership(organizationId,true);
   const result=await withBusy(`org:${organizationId}`,async()=>{
     const org=await getOrganization(organizationId);
     if(org.summary&&!org.summary.stale)return org;

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
-import { Check, Copy, Cpu, Sparkles, ShieldAlert, RotateCw } from "lucide-react";
+import { Check, Copy, Cpu, Sparkles, ShieldCheck, RotateCw } from "lucide-react";
+import { Show } from "@clerk/react";
+import { AccountMenu } from "@/components/account-menu";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { isAI } from "@/lib/bl";
@@ -26,15 +28,22 @@ export function Shell({ children, crumb }: { children: ReactNode; crumb?: ReactN
           </Link>
           {crumb && <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground min-w-0 truncate">/ {crumb}</div>}
           <nav className="ml-auto flex items-center gap-1 text-sm">
-            <Link href="/" className="px-3 py-1.5 rounded-full hover:bg-secondary transition-colors" data-testid="nav-dashboard">Sessions</Link>
-            <Link href="/join" className="px-3 py-1.5 rounded-full bg-primary text-primary-foreground press" data-testid="nav-join">Join</Link>
+            <Show when="signed-in">
+              <Link href="/dashboard" className="px-3 py-1.5 rounded-full hover:bg-secondary transition-colors" data-testid="nav-dashboard">Sessions</Link>
+              <Link href="/join" className="px-3 py-1.5 rounded-full bg-primary text-primary-foreground press" data-testid="nav-join">Join</Link>
+              <AccountMenu />
+            </Show>
+            <Show when="signed-out">
+              <Link href="/sign-in" className="px-3 py-1.5 rounded-full hover:bg-secondary transition-colors" data-testid="nav-sign-in">Sign in</Link>
+              <Link href="/sign-up" className="px-3 py-1.5 rounded-full bg-primary text-primary-foreground press" data-testid="nav-sign-up">Create account</Link>
+            </Show>
           </nav>
         </div>
       </header>
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-8">{children}</main>
       <footer className="border-t py-5 text-xs text-muted-foreground">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 flex items-center gap-2">
-          <ShieldAlert className="h-3.5 w-3.5" /> No logins. Anyone with a session code can open the session, its rooms and transcripts.
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> Private by account. Sessions are visible only to members of the owning and invited organizations, and each room&rsquo;s notes and transcripts open only with that room&rsquo;s password.
         </div>
       </footer>
     </div>

@@ -5,10 +5,12 @@ import audioRouter from "./audio";
 import roomKnowledgeRouter from "./room-knowledge";
 import organizationsRouter from "./organizations";
 import outputsRouter from "./outputs";
+import accessRouter from "./access";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(accessRouter);
 router.use(workshopsRouter);
 router.use(audioRouter);
 router.use(roomKnowledgeRouter);

@@ -19,3 +19,5 @@
 
 export * from "./workshops";
 export * from "./organizations";
+export * from "./access";
+export * from "./accounts";

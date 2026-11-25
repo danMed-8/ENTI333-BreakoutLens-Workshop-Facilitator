@@ -27,11 +27,15 @@ A voice-first workshop companion for any topic, with persistent transcripts and 
 - `artifacts/api-server/src/lib/ai.ts` and `fallback.ts` — AI and deterministic analysis
 - `lib/api-spec/openapi.yaml` — source of truth for API contracts; run codegen after changes
 - `lib/db/src/schema/workshops.ts` — PostgreSQL workshop storage
-- `scripts/src/breakout-smoke.mjs` — core API flow verification, run against the shared proxy
+- `artifacts/api-server/src/lib/security.test.ts` — account/organization/room authorization regression fixtures; run with `pnpm --filter @workspace/api-server exec tsx --test src/lib/*.test.ts`. Older public-demo smoke scripts predate sign-in and must not be used to bypass authentication.
 
 ## Architecture decisions
 
-- This is intentionally a low-friction demonstration, not an authenticated classroom system. Anyone with workshop access can switch to facilitator mode. Do not claim private access or secure host authorization.
+- Accounts use Replit-managed Clerk with verified email and cookie authentication. Organization membership is invitation-only; session access requires an eligible organization membership and an active subscription **stub**, with no payment integration or charges.
+- Sessions have one immutable owner organization and may invite participant organizations. Only the original organizing account, while eligible through the owner organization, can manage or delete a session; organization admin is not session organizer.
+- Each breakout room has a separately salted scrypt password. Only the organizer bypasses room unlock; other eligible accounts require a password grant tied to their verified login session. Password resets and collaboration/member removal revoke grants.
+- Legacy sessions without a recorded organizer are preserved but locked; never assign them automatically to the first signup or any organization admin. Ownership recovery requires an explicit verified assignment outside the public API.
+- Keep credentials, access tables and plaintext one-time room passwords out of workshop JSON, model context, logs, query caches and exports. AI receives authorized source data as untrusted context and has no executable tools or authority to change permissions or broadcast content.
 - Deterministic analysis is explicitly requested for no-key testing and service failures. Always label it, and describe keyword-derived gaps/trade-offs as candidates, not proof of missing discussion or disagreement.
 - Analysis takes a snapshot before an AI call; short row-locked database writes prevent simultaneous room submissions from overwriting each other.
 - Demo response validation must be stage-specific: models sometimes include blank/null placeholders for inactive stages. Ignore those unused fields, but strictly require the current stage's fields and exact participant roster.
@@ -40,11 +44,11 @@ A voice-first workshop companion for any topic, with persistent transcripts and 
 
 Create sessions about any topic with 2–6 rooms, optional goals and background material, editable stages, expert-informed coach personas and join codes. Use one explicitly consented shared microphone per physical room, typed notes, or previewed external meeting-note imports (60,000-character limit, losslessly split). On-request coaching remains available; proactive hand-raises are explicitly opt-in per room with paid-credit confirmation, a 15-second debounce and a two-minute cooldown. Facilitators review findings, approve targeted questions, assess replies and advance stages. Standard gap summaries, meeting minutes, technical documentation and safe structured flowcharts have independent saved snapshots alongside the original adaptive reports.
 
-Organizations group a searchable, paginated session library with tags and explicit status; General / Unassigned preserves older sessions. They are not private tenants. Organization knowledge uses representative first/latest source excerpts from every included workshop and discloses its coverage. Source changes mark summaries stale. Deletion or reassignment clears old organization summaries that might expose removed content; concurrent generation must revalidate source membership before saving. Short knowledge-write locks must never encompass model requests.
+Organizations scope the searchable session library and shared-session membership. Legacy unassigned sessions are not public. Library search covers titles, topics and tags, never locked-room text. Organization knowledge requires admin generation and record access to all source rooms; cached summaries are hidden when source authorization is missing. Deletion or collaboration changes clear affected knowledge snapshots. Concurrent generation must revalidate membership, grants and source membership before saving. Short knowledge-write locks must never encompass model requests.
 
 ## User preferences
 
-Keep it clean, modern, and easy to demonstrate in three minutes; do not add a complex login system.
+Keep it clean, modern, and easy to demonstrate in three minutes. Account and organization security is now required; use a straightforward sign-in and invitation flow.
 
 Support arbitrary workshop topics, not just the provided examples or startup/venture topics. Summaries must use a format appropriate to the session's topic and purpose. The user found the feature-heavy interface confusing: simplify navigation and progressively disclose advanced controls.
 

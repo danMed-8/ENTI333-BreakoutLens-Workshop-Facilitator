@@ -25,21 +25,30 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AcceptedInvitation,
+  AccessInvitation,
+  Account,
   BrowseLibraryParams,
   CoachSettingsInput,
   HealthStatus,
   InterventionInput,
   InterventionReview,
+  InvitationAcceptance,
   MeetingNotesInput,
+  MemberInvitationInput,
+  NewRoomPasswordInput,
   NudgeDismissal,
   Organization,
   OrganizationInput,
+  OrganizationMember,
   OutputInput,
   RoomAudioInput,
   RoomAudioResult,
   RoomListeningInput,
+  RoomPasswordInput,
   SavedOutput,
   SubmissionInput,
+  SubscriptionStubInput,
   Synthesis,
   Workshop,
   WorkshopDeletion,
@@ -74,6 +83,822 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetAccountUrl = () => {
+
+
+
+
+  return `/api/me`
+}
+
+export const getAccount = async ( options?: Parameters<typeof customFetch>[1]): Promise<Account> => {
+
+  return customFetch<Account>(getGetAccountUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAccountQueryKey = () => {
+    return [
+    `/api/me`
+    ] as const;
+    }
+
+
+export const getGetAccountQueryOptions = <TData = Awaited<ReturnType<typeof getAccount>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccount>>> = ({ signal }) => getAccount({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAccountQueryResult = NonNullable<Awaited<ReturnType<typeof getAccount>>>
+export type GetAccountQueryError = ErrorType<unknown>
+
+
+export function useGetAccount<TData = Awaited<ReturnType<typeof getAccount>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccount>>,
+          TError,
+          Awaited<ReturnType<typeof getAccount>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccount<TData = Awaited<ReturnType<typeof getAccount>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccount>>,
+          TError,
+          Awaited<ReturnType<typeof getAccount>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccount<TData = Awaited<ReturnType<typeof getAccount>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAccount<TData = Awaited<ReturnType<typeof getAccount>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccount>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAccountQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListOrganizationMembersUrl = (organizationId: string,) => {
+
+
+
+
+  return `/api/organizations/${organizationId}/members`
+}
+
+export const listOrganizationMembers = async (organizationId: string, options?: Parameters<typeof customFetch>[1]): Promise<OrganizationMember[]> => {
+
+  return customFetch<OrganizationMember[]>(getListOrganizationMembersUrl(organizationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrganizationMembersQueryKey = (organizationId: string,) => {
+    return [
+    `/api/organizations/${organizationId}/members`
+    ] as const;
+    }
+
+
+export const getListOrganizationMembersQueryOptions = <TData = Awaited<ReturnType<typeof listOrganizationMembers>>, TError = ErrorType<unknown>>(organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizationMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrganizationMembersQueryKey(organizationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrganizationMembers>>> = ({ signal }) => listOrganizationMembers(organizationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrganizationMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOrganizationMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listOrganizationMembers>>>
+export type ListOrganizationMembersQueryError = ErrorType<unknown>
+
+
+export function useListOrganizationMembers<TData = Awaited<ReturnType<typeof listOrganizationMembers>>, TError = ErrorType<unknown>>(
+ organizationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizationMembers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrganizationMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listOrganizationMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOrganizationMembers<TData = Awaited<ReturnType<typeof listOrganizationMembers>>, TError = ErrorType<unknown>>(
+ organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizationMembers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrganizationMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listOrganizationMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOrganizationMembers<TData = Awaited<ReturnType<typeof listOrganizationMembers>>, TError = ErrorType<unknown>>(
+ organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizationMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListOrganizationMembers<TData = Awaited<ReturnType<typeof listOrganizationMembers>>, TError = ErrorType<unknown>>(
+ organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizationMembers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOrganizationMembersQueryOptions(organizationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRemoveOrganizationMemberUrl = (organizationId: string,
+    memberUserId: string,) => {
+
+
+
+
+  return `/api/organizations/${organizationId}/members/${memberUserId}`
+}
+
+export const removeOrganizationMember = async (organizationId: string,
+    memberUserId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemoveOrganizationMemberUrl(organizationId,memberUserId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveOrganizationMemberMutationKey = () => ['removeOrganizationMember'] as const;
+
+export const getRemoveOrganizationMemberMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeOrganizationMember>>, TError,RemoveOrganizationMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeOrganizationMember>>, TError,RemoveOrganizationMemberMutationVariables, TContext> => {
+
+const mutationKey = getRemoveOrganizationMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeOrganizationMember>>, RemoveOrganizationMemberMutationVariables> = (props) => {
+          const {organizationId,memberUserId} = props ?? {};
+
+          return  removeOrganizationMember(organizationId,memberUserId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveOrganizationMemberMutationResult = NonNullable<Awaited<ReturnType<typeof removeOrganizationMember>>>
+
+    export type RemoveOrganizationMemberMutationError = ErrorType<unknown>
+    export type RemoveOrganizationMemberMutationVariables = {organizationId: string;memberUserId: string}
+
+    export const useRemoveOrganizationMember = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeOrganizationMember>>, TError,RemoveOrganizationMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeOrganizationMember>>,
+        TError,
+        RemoveOrganizationMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveOrganizationMemberMutationOptions(options), queryClient);
+    }
+
+export const getInviteOrganizationMemberUrl = (organizationId: string,) => {
+
+
+
+
+  return `/api/organizations/${organizationId}/invitations`
+}
+
+export const inviteOrganizationMember = async (organizationId: string,
+    memberInvitationInput: MemberInvitationInput, options?: Parameters<typeof customFetch>[1]): Promise<AccessInvitation> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccessInvitation>(getInviteOrganizationMemberUrl(organizationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberInvitationInput)
+  }
+);}
+
+
+
+
+
+export const getInviteOrganizationMemberMutationKey = () => ['inviteOrganizationMember'] as const;
+
+export const getInviteOrganizationMemberMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteOrganizationMember>>, TError,InviteOrganizationMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inviteOrganizationMember>>, TError,InviteOrganizationMemberMutationVariables, TContext> => {
+
+const mutationKey = getInviteOrganizationMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inviteOrganizationMember>>, InviteOrganizationMemberMutationVariables> = (props) => {
+          const {organizationId,data} = props ?? {};
+
+          return  inviteOrganizationMember(organizationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InviteOrganizationMemberMutationResult = NonNullable<Awaited<ReturnType<typeof inviteOrganizationMember>>>
+    export type InviteOrganizationMemberMutationBody = BodyType<MemberInvitationInput>
+    export type InviteOrganizationMemberMutationError = ErrorType<unknown>
+    export type InviteOrganizationMemberMutationVariables = {organizationId: string;data: BodyType<MemberInvitationInput>}
+
+    export const useInviteOrganizationMember = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteOrganizationMember>>, TError,InviteOrganizationMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inviteOrganizationMember>>,
+        TError,
+        InviteOrganizationMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInviteOrganizationMemberMutationOptions(options), queryClient);
+    }
+
+export const getUpdateSubscriptionStubUrl = (organizationId: string,) => {
+
+
+
+
+  return `/api/organizations/${organizationId}/subscription-stub`
+}
+
+export const updateSubscriptionStub = async (organizationId: string,
+    subscriptionStubInput: SubscriptionStubInput, options?: Parameters<typeof customFetch>[1]): Promise<Organization> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Organization>(getUpdateSubscriptionStubUrl(organizationId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(subscriptionStubInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateSubscriptionStubMutationKey = () => ['updateSubscriptionStub'] as const;
+
+export const getUpdateSubscriptionStubMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSubscriptionStub>>, TError,UpdateSubscriptionStubMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSubscriptionStub>>, TError,UpdateSubscriptionStubMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSubscriptionStubMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSubscriptionStub>>, UpdateSubscriptionStubMutationVariables> = (props) => {
+          const {organizationId,data} = props ?? {};
+
+          return  updateSubscriptionStub(organizationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSubscriptionStubMutationResult = NonNullable<Awaited<ReturnType<typeof updateSubscriptionStub>>>
+    export type UpdateSubscriptionStubMutationBody = BodyType<SubscriptionStubInput>
+    export type UpdateSubscriptionStubMutationError = ErrorType<unknown>
+    export type UpdateSubscriptionStubMutationVariables = {organizationId: string;data: BodyType<SubscriptionStubInput>}
+
+    export const useUpdateSubscriptionStub = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSubscriptionStub>>, TError,UpdateSubscriptionStubMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateSubscriptionStub>>,
+        TError,
+        UpdateSubscriptionStubMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSubscriptionStubMutationOptions(options), queryClient);
+    }
+
+export const getAcceptAccessInvitationUrl = () => {
+
+
+
+
+  return `/api/invitations/accept`
+}
+
+export const acceptAccessInvitation = async (invitationAcceptance: InvitationAcceptance, options?: Parameters<typeof customFetch>[1]): Promise<AcceptedInvitation> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AcceptedInvitation>(getAcceptAccessInvitationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(invitationAcceptance)
+  }
+);}
+
+
+
+
+
+export const getAcceptAccessInvitationMutationKey = () => ['acceptAccessInvitation'] as const;
+
+export const getAcceptAccessInvitationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptAccessInvitation>>, TError,AcceptAccessInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptAccessInvitation>>, TError,AcceptAccessInvitationMutationVariables, TContext> => {
+
+const mutationKey = getAcceptAccessInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptAccessInvitation>>, AcceptAccessInvitationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  acceptAccessInvitation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptAccessInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof acceptAccessInvitation>>>
+    export type AcceptAccessInvitationMutationBody = BodyType<InvitationAcceptance>
+    export type AcceptAccessInvitationMutationError = ErrorType<unknown>
+    export type AcceptAccessInvitationMutationVariables = {data: BodyType<InvitationAcceptance>}
+
+    export const useAcceptAccessInvitation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptAccessInvitation>>, TError,AcceptAccessInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acceptAccessInvitation>>,
+        TError,
+        AcceptAccessInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAcceptAccessInvitationMutationOptions(options), queryClient);
+    }
+
+export const getInviteWorkshopOrganizationUrl = (code: string,) => {
+
+
+
+
+  return `/api/workshops/${code}/organization-invitations`
+}
+
+export const inviteWorkshopOrganization = async (code: string, options?: Parameters<typeof customFetch>[1]): Promise<AccessInvitation> => {
+
+  return customFetch<AccessInvitation>(getInviteWorkshopOrganizationUrl(code),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInviteWorkshopOrganizationMutationKey = () => ['inviteWorkshopOrganization'] as const;
+
+export const getInviteWorkshopOrganizationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteWorkshopOrganization>>, TError,InviteWorkshopOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inviteWorkshopOrganization>>, TError,InviteWorkshopOrganizationMutationVariables, TContext> => {
+
+const mutationKey = getInviteWorkshopOrganizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inviteWorkshopOrganization>>, InviteWorkshopOrganizationMutationVariables> = (props) => {
+          const {code} = props ?? {};
+
+          return  inviteWorkshopOrganization(code,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InviteWorkshopOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof inviteWorkshopOrganization>>>
+
+    export type InviteWorkshopOrganizationMutationError = ErrorType<unknown>
+    export type InviteWorkshopOrganizationMutationVariables = {code: string}
+
+    export const useInviteWorkshopOrganization = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteWorkshopOrganization>>, TError,InviteWorkshopOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inviteWorkshopOrganization>>,
+        TError,
+        InviteWorkshopOrganizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInviteWorkshopOrganizationMutationOptions(options), queryClient);
+    }
+
+export const getRemoveWorkshopOrganizationUrl = (code: string,
+    participantOrganizationId: string,) => {
+
+
+
+
+  return `/api/workshops/${code}/participant-organizations/${participantOrganizationId}`
+}
+
+export const removeWorkshopOrganization = async (code: string,
+    participantOrganizationId: string, options?: Parameters<typeof customFetch>[1]): Promise<Workshop> => {
+
+  return customFetch<Workshop>(getRemoveWorkshopOrganizationUrl(code,participantOrganizationId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveWorkshopOrganizationMutationKey = () => ['removeWorkshopOrganization'] as const;
+
+export const getRemoveWorkshopOrganizationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWorkshopOrganization>>, TError,RemoveWorkshopOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeWorkshopOrganization>>, TError,RemoveWorkshopOrganizationMutationVariables, TContext> => {
+
+const mutationKey = getRemoveWorkshopOrganizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeWorkshopOrganization>>, RemoveWorkshopOrganizationMutationVariables> = (props) => {
+          const {code,participantOrganizationId} = props ?? {};
+
+          return  removeWorkshopOrganization(code,participantOrganizationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveWorkshopOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof removeWorkshopOrganization>>>
+
+    export type RemoveWorkshopOrganizationMutationError = ErrorType<unknown>
+    export type RemoveWorkshopOrganizationMutationVariables = {code: string;participantOrganizationId: string}
+
+    export const useRemoveWorkshopOrganization = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWorkshopOrganization>>, TError,RemoveWorkshopOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeWorkshopOrganization>>,
+        TError,
+        RemoveWorkshopOrganizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveWorkshopOrganizationMutationOptions(options), queryClient);
+    }
+
+export const getUnlockRoomUrl = (code: string,
+    roomId: string,) => {
+
+
+
+
+  return `/api/workshops/${code}/rooms/${roomId}/unlock`
+}
+
+export const unlockRoom = async (code: string,
+    roomId: string,
+    roomPasswordInput: RoomPasswordInput, options?: Parameters<typeof customFetch>[1]): Promise<Workshop> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Workshop>(getUnlockRoomUrl(code,roomId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(roomPasswordInput)
+  }
+);}
+
+
+
+
+
+export const getUnlockRoomMutationKey = () => ['unlockRoom'] as const;
+
+export const getUnlockRoomMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockRoom>>, TError,UnlockRoomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unlockRoom>>, TError,UnlockRoomMutationVariables, TContext> => {
+
+const mutationKey = getUnlockRoomMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unlockRoom>>, UnlockRoomMutationVariables> = (props) => {
+          const {code,roomId,data} = props ?? {};
+
+          return  unlockRoom(code,roomId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnlockRoomMutationResult = NonNullable<Awaited<ReturnType<typeof unlockRoom>>>
+    export type UnlockRoomMutationBody = BodyType<RoomPasswordInput>
+    export type UnlockRoomMutationError = ErrorType<unknown>
+    export type UnlockRoomMutationVariables = {code: string;roomId: string;data: BodyType<RoomPasswordInput>}
+
+    export const useUnlockRoom = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockRoom>>, TError,UnlockRoomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unlockRoom>>,
+        TError,
+        UnlockRoomMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnlockRoomMutationOptions(options), queryClient);
+    }
+
+export const getChangeRoomPasswordUrl = (code: string,
+    roomId: string,) => {
+
+
+
+
+  return `/api/workshops/${code}/rooms/${roomId}/password`
+}
+
+export const changeRoomPassword = async (code: string,
+    roomId: string,
+    newRoomPasswordInput: NewRoomPasswordInput, options?: Parameters<typeof customFetch>[1]): Promise<Workshop> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Workshop>(getChangeRoomPasswordUrl(code,roomId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(newRoomPasswordInput)
+  }
+);}
+
+
+
+
+
+export const getChangeRoomPasswordMutationKey = () => ['changeRoomPassword'] as const;
+
+export const getChangeRoomPasswordMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeRoomPassword>>, TError,ChangeRoomPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeRoomPassword>>, TError,ChangeRoomPasswordMutationVariables, TContext> => {
+
+const mutationKey = getChangeRoomPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeRoomPassword>>, ChangeRoomPasswordMutationVariables> = (props) => {
+          const {code,roomId,data} = props ?? {};
+
+          return  changeRoomPassword(code,roomId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeRoomPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof changeRoomPassword>>>
+    export type ChangeRoomPasswordMutationBody = BodyType<NewRoomPasswordInput>
+    export type ChangeRoomPasswordMutationError = ErrorType<unknown>
+    export type ChangeRoomPasswordMutationVariables = {code: string;roomId: string;data: BodyType<NewRoomPasswordInput>}
+
+    export const useChangeRoomPassword = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeRoomPassword>>, TError,ChangeRoomPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeRoomPassword>>,
+        TError,
+        ChangeRoomPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeRoomPasswordMutationOptions(options), queryClient);
+    }
 
 export const getListOrganizationsUrl = () => {
 

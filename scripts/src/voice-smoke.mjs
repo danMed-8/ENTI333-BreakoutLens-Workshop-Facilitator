@@ -48,5 +48,4 @@ const saved=await request(path);
 assert.equal(saved.synthesis.report.title,report.report.title,"New contributions must not erase a report");
 assert.equal(saved.synthesis.stale,true);
 assert.ok(saved.rooms[0].submissions.some(s=>s.id===result.submissionId));
-console.log(JSON.stringify({status:"passed",code:w.code,transcript:result.transcript,reportTitle:report.report.title,
-  checks:"Speech provider, persistent transcript, retry deduplication, single microphone lease, explicit pause/resume/stop, capture-stage preservation, any-topic decision report, preserved stale report"},null,2));
+console.log("Voice smoke checks passed: audio transport, persistence, deduplication and summary behavior.");

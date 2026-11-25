@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { OrganizationRole } from './organizationRole';
+import type { OrganizationSubscriptionStatus } from './organizationSubscriptionStatus';
 import type { OrganizationSummary } from './organizationSummary';
 
 export interface Organization {
@@ -14,4 +16,7 @@ export interface Organization {
   createdAt: string;
   workshopCount: number;
   summary?: OrganizationSummary;
+  role?: OrganizationRole;
+  subscriptionStatus?: OrganizationSubscriptionStatus;
+  summaryLocked?: boolean;
 }

@@ -11,6 +11,137 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /me:
+    get:
+      operationId: getAccount
+      responses:
+        "200":
+          description: Verified account and its organization memberships
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Account"}
+  /organizations/{organizationId}/members:
+    parameters:
+      - {name: organizationId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: listOrganizationMembers
+      responses:
+        "200":
+          description: Members of an administered organization
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/OrganizationMember"}}
+  /organizations/{organizationId}/members/{memberUserId}:
+    parameters:
+      - {name: organizationId, in: path, required: true, schema: {type: string}}
+      - {name: memberUserId, in: path, required: true, schema: {type: string}}
+    delete:
+      operationId: removeOrganizationMember
+      responses:
+        "204": {description: Membership revoked}
+  /organizations/{organizationId}/invitations:
+    parameters:
+      - {name: organizationId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: inviteOrganizationMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MemberInvitationInput"}
+      responses:
+        "201":
+          description: Single-use invitation; plaintext token shown only once
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AccessInvitation"}
+  /organizations/{organizationId}/subscription-stub:
+    parameters:
+      - {name: organizationId, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: updateSubscriptionStub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SubscriptionStubInput"}
+      responses:
+        "200":
+          description: Demo subscription only; no payment processing
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Organization"}
+  /invitations/accept:
+    post:
+      operationId: acceptAccessInvitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/InvitationAcceptance"}
+      responses:
+        "200":
+          description: Invitation accepted by a verified eligible account
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AcceptedInvitation"}
+  /workshops/{code}/organization-invitations:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: inviteWorkshopOrganization
+      responses:
+        "201":
+          description: Single-use collaboration invitation
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AccessInvitation"}
+  /workshops/{code}/participant-organizations/{participantOrganizationId}:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: participantOrganizationId, in: path, required: true, schema: {type: string}}
+    delete:
+      operationId: removeWorkshopOrganization
+      responses:
+        "200":
+          description: Collaboration access revoked
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/unlock:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: unlockRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RoomPasswordInput"}
+      responses:
+        "200":
+          description: Room unlocked for the current verified login session
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
+  /workshops/{code}/rooms/{roomId}/password:
+    parameters:
+      - {name: code, in: path, required: true, schema: {type: string}}
+      - {name: roomId, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: changeRoomPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/NewRoomPasswordInput"}
+      responses:
+        "200":
+          description: Password changed; all participant room unlocks revoked
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workshop"}
   /organizations:
     get:
       operationId: listOrganizations
@@ -376,6 +507,61 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    Account:
+      type: object
+      required: [userId, email, name, organizations]
+      properties:
+        userId: {type: string}
+        email: {type: string}
+        name: {type: string}
+        organizations: {type: array, items: {$ref: "#/components/schemas/Organization"}}
+    OrganizationMember:
+      type: object
+      required: [userId, email, name, role]
+      properties:
+        userId: {type: string}
+        email: {type: string}
+        name: {type: string}
+        role: {type: string, enum: [admin, member]}
+    MemberInvitationInput:
+      type: object
+      required: [email]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+    AccessInvitation:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: {type: string}
+        expiresAt: {type: string}
+    InvitationAcceptance:
+      type: object
+      required: [token]
+      properties:
+        token: {type: string, minLength: 32, maxLength: 128}
+        organizationId: {type: string}
+    AcceptedInvitation:
+      type: object
+      required: [kind, organizationId]
+      properties:
+        kind: {type: string, enum: [org-member, workshop-org]}
+        organizationId: {type: string}
+        workshopCode: {type: string}
+    SubscriptionStubInput:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [demo-active, demo-paused]}
+    RoomPasswordInput:
+      type: object
+      required: [password]
+      properties:
+        password: {type: string, minLength: 1, maxLength: 128}
+    NewRoomPasswordInput:
+      type: object
+      required: [password]
+      properties:
+        password: {type: string, minLength: 12, maxLength: 128}
     OrganizationInput:
       type: object
       required: [name]
@@ -392,6 +578,9 @@ components:
         createdAt: {type: string}
         workshopCount: {type: integer}
         summary: {$ref: "#/components/schemas/OrganizationSummary"}
+        role: {type: string, enum: [admin, member]}
+        subscriptionStatus: {type: string, enum: [demo-active, demo-paused, locked]}
+        summaryLocked: {type: boolean}
     OrganizationEvidence:
       type: object
       required: [workshopCode, workshopTitle, roomId, submissionId, quote]
@@ -610,6 +799,7 @@ components:
         listening: {$ref: "#/components/schemas/RoomListening"}
         audioReceipts: {type: array, items: {$ref: "#/components/schemas/AudioReceipt"}}
         coach: {$ref: "#/components/schemas/RoomCoachState"}
+        locked: {type: boolean}
     RoomListeningInput:
       type: object
       required: [captureId, action]
@@ -853,6 +1043,26 @@ components:
         tags: {type: array, items: {type: string}}
         status: {type: string, enum: [active, completed, draft]}
         outputs: {type: array, items: {$ref: "#/components/schemas/SavedOutput"}}
+        organizerUserId: {type: string}
+        canOrganize: {type: boolean}
+        canReadAllRecords: {type: boolean}
+        participantOrganizations:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: {type: string}
+              name: {type: string}
+        initialRoomPasswords:
+          type: array
+          description: "Only returned once on creation. Never persisted in workshop JSON or query caches."
+          items:
+            type: object
+            required: [roomId, password]
+            properties:
+              roomId: {type: string}
+              password: {type: string}
         lensScan: {$ref: "#/components/schemas/LensScan"}
         interventions: {type: array, items: {$ref: "#/components/schemas/Intervention"}}
         createdAt: {type: string}

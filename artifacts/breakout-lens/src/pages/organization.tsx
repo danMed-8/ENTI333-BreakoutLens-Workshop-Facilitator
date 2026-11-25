@@ -1,13 +1,14 @@
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Download, Loader2, Sparkles, RefreshCw, ArrowUpRight, Building2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, Loader2, Sparkles, RefreshCw, ArrowUpRight, Building2, Settings2, Lock } from "lucide-react";
 import { useGetOrganization, getGetOrganizationQueryKey, useGenerateOrganizationSummary, useBrowseLibrary, getBrowseLibraryQueryKey } from "@workspace/api-client-react";
 import type { Organization, OrganizationFinding, OrganizationSummary } from "@workspace/api-client-react";
-import { Shell, Skel, ErrorState, SourceBadge, CopyButton, btnAccent, btnGhost, btnPrimary } from "@/components/shell";
+import { Shell, Skel, SourceBadge, CopyButton, btnAccent, btnGhost, btnPrimary } from "@/components/shell";
 import { invalidateKnowledge } from "@/components/session-meta";
 import { apiErrorMessage } from "@/components/demo-panel";
 import { usePageTitle, subPath, absUrl, downloadText, isAI, timeAgo } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
+import { AccessState, retryPolicy } from "@/lib/auth";
 
 const SECTIONS: { key: "recurringThemes" | "openGaps" | "decisionsIdeas" | "evolution"; label: string; tone: string }[] = [
   { key: "recurringThemes", label: "Recurring themes", tone: "hsl(174 52% 34%)" },
@@ -28,17 +29,18 @@ export default function OrganizationPage() {
   const { organizationId = "" } = useParams();
   const qc = useQueryClient();
   const { toast } = useToast();
-  const org = useGetOrganization(organizationId, { query: { queryKey: getGetOrganizationQueryKey(organizationId), refetchOnMount: "always", refetchInterval: 30000 } });
+  const org = useGetOrganization(organizationId, { query: { queryKey: getGetOrganizationQueryKey(organizationId), refetchOnMount: "always", refetchInterval: (q) => (q.state.error ? false : 30000), retry: retryPolicy } });
   const libParams = { organizationId, pageSize: 6, page: 1 };
-  const lib = useBrowseLibrary(libParams, { query: { queryKey: getBrowseLibraryQueryKey(libParams) } });
+  const lib = useBrowseLibrary(libParams, { query: { queryKey: getBrowseLibraryQueryKey(libParams), retry: retryPolicy } });
   const gen = useGenerateOrganizationSummary();
   const o = org.data;
   usePageTitle(o ? `${o.name} knowledge` : "Organization", "What this group's sessions add up to.");
 
   if (org.isLoading) return <Shell><Skel className="h-12 w-72" /><Skel className="mt-6 h-40" /><Skel className="mt-4 h-64" /></Shell>;
-  if (org.isError || !o) return <Shell><ErrorState title="Organization not found" onRetry={() => org.refetch()}><Link href="/" className={btnGhost}>Back to sessions</Link></ErrorState></Shell>;
+  if (org.isError || !o) return <Shell><AccessState error={org.error} what="this organization" onRetry={() => org.refetch()} /></Shell>;
+  const isAdmin = o.role === "admin";
 
-  const s = o.summary;
+  const s = o.summaryLocked ? undefined : o.summary;
   const n = o.workshopCount;
   const run = () => gen.mutate({ organizationId }, {
     onSuccess: (no) => { qc.setQueryData(getGetOrganizationQueryKey(organizationId), no); invalidateKnowledge(qc); toast({ title: "Knowledge summary saved" }); },
@@ -48,7 +50,7 @@ export default function OrganizationPage() {
 
   return (
     <Shell>
-      <Link href={`/?org=${o.id}`} className="no-print inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" data-testid="link-back-library"><ArrowLeft className="h-4 w-4" />Library: {o.name}</Link>
+      <Link href={`/dashboard?org=${o.id}`} className="no-print inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" data-testid="link-back-library"><ArrowLeft className="h-4 w-4" />Library: {o.name}</Link>
       <header className="rise mt-4 flex flex-wrap items-end gap-4">
         <div className="flex-1 min-w-[240px]">
           <div className="text-xs font-mono uppercase tracking-widest text-accent flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" />Organization knowledge</div>
@@ -59,25 +61,27 @@ export default function OrganizationPage() {
         <div className="no-print flex flex-wrap gap-2">
           {s && <CopyButton text={md} label="Copy" testId="button-copy-org" className="py-2.5 rounded-xl" />}
           {s && <button className={btnGhost} onClick={() => downloadText(`breakoutlens-${o.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-knowledge.md`, md)} data-testid="button-download-org"><Download className="h-4 w-4" />.md</button>}
-          <button className={btnAccent} onClick={run} disabled={gen.isPending || n === 0} data-testid="button-generate-org-summary">{gen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{s ? "Regenerate" : "Generate knowledge summary"}</button>
+          <Link href={`/organizations/${o.id}/access`} className={btnGhost} data-testid="link-org-access"><Settings2 className="h-4 w-4" />Members and demo</Link>
+          {isAdmin && <button className={btnAccent} onClick={run} disabled={gen.isPending || n === 0} data-testid="button-generate-org-summary">{gen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{s ? "Regenerate" : "Generate knowledge summary"}</button>}
         </div>
       </header>
-      {!s && n > 0 && <p className="no-print mt-2 text-xs text-muted-foreground text-right">Uses paid AI credits. Runs only when you click.</p>}
+      {isAdmin && !s && n > 0 && <p className="no-print mt-2 text-xs text-muted-foreground text-right">Uses paid AI credits. Runs only when you click. You need access to every room it reads.</p>}
+      {o.summaryLocked && <div className="mt-6 flex gap-3 rounded-2xl border-2 border-dashed p-4 text-sm" data-testid="state-org-summary-locked"><Lock className="h-4 w-4 mt-0.5 text-accent shrink-0" /><span>The saved knowledge summary quotes rooms you have not unlocked, so it is hidden from you. Unlock those rooms with their passwords{isAdmin ? ", then generate again." : ", or ask an organization admin."}</span></div>}
 
       {s?.stale && !gen.isPending && (
         <div className="no-print mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-sm" role="status" data-testid="status-org-stale">
           <RefreshCw className="h-4 w-4 text-accent" /><span className="flex-1">Sessions changed since this summary. It is kept until you regenerate.</span>
-          <button onClick={run} className="font-medium text-accent hover:underline" data-testid="button-regenerate-org-stale">Regenerate</button>
+          {isAdmin && <button onClick={run} className="font-medium text-accent hover:underline" data-testid="button-regenerate-org-stale">Regenerate</button>}
         </div>
       )}
 
       {gen.isPending && <div className="mt-8 space-y-4">{[0, 1, 2].map((i) => <Skel key={i} className="h-28" />)}</div>}
 
-      {!gen.isPending && !s && (
+      {!gen.isPending && !s && !o.summaryLocked && (
         <div className="mt-10 rounded-3xl border border-dashed p-10 text-center" data-testid="state-empty-org-summary">
           <h2 className="font-display text-2xl font-bold">{n === 0 ? "No sessions yet" : "No knowledge summary yet"}</h2>
-          <p className="text-muted-foreground mt-1 max-w-md mx-auto">{n === 0 ? "Assign sessions to this organization from the library or when starting one." : n === 1 ? "There is one session. A summary will describe it, but patterns across sessions need at least two." : `${n} sessions are ready to be read together.`}</p>
-          {n === 0 && <Link href="/" className={`${btnPrimary} mt-4`}>Start a session</Link>}
+          <p className="text-muted-foreground mt-1 max-w-md mx-auto">{n === 0 ? "Assign sessions to this organization from the library or when starting one." : !isAdmin ? "An organization admin can generate one." : n === 1 ? "There is one session. A summary will describe it, but patterns across sessions need at least two." : `${n} sessions are ready to be read together.`}</p>
+          {n === 0 && <Link href="/dashboard" className={`${btnPrimary} mt-4`}>Start a session</Link>}
         </div>
       )}
 
@@ -112,7 +116,7 @@ export default function OrganizationPage() {
       )}
 
       <section className="no-print mt-12">
-        <div className="flex items-end justify-between"><h2 className="font-display text-xl font-bold">Recent sessions</h2><Link href={`/?org=${o.id}`} className="text-sm text-accent hover:underline inline-flex items-center gap-1" data-testid="link-all-org-sessions">See all in library<ArrowRight className="h-4 w-4" /></Link></div>
+        <div className="flex items-end justify-between"><h2 className="font-display text-xl font-bold">Recent sessions</h2><Link href={`/dashboard?org=${o.id}`} className="text-sm text-accent hover:underline inline-flex items-center gap-1" data-testid="link-all-org-sessions">See all in library<ArrowRight className="h-4 w-4" /></Link></div>
         <div className="mt-3 grid sm:grid-cols-2 gap-2">
           {lib.isLoading && [0, 1].map((i) => <Skel key={i} className="h-14" />)}
           {lib.isError && <p className="text-sm text-muted-foreground">Could not load sessions. <button className="text-accent hover:underline" onClick={() => lib.refetch()}>Retry</button></p>}

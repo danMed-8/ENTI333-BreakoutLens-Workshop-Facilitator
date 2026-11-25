@@ -7,6 +7,7 @@ import { evidenceRefs } from "./evidence";
 import { roomCoachFingerprint } from "./coach-state";
 import { findRoom,mutateWorkshop,readWorkshop,now,HttpError,type Workshop,type Room } from "./workshop-store";
 import { logger } from "./logger";
+import { runAsWorker } from "./access-context";
 
 const active=new Set<string>();
 type Nudge=NonNullable<NonNullable<Room["coach"]>["nudge"]>;
@@ -76,7 +77,7 @@ async function tick(){
   if(polling||active.size>=2)return;
   polling=true;
   try{
-    const rows=await db.select().from(workshopsTable).where(sql`jsonb_path_exists(${workshopsTable.document},'$.rooms[*].coach ? (@.enabled == true && (@.status == "pending" || @.status == "analyzing"))')`).limit(50);
+    const rows=await db.select().from(workshopsTable).where(sql`${workshopsTable.organizerUserId} is not null and jsonb_path_exists(${workshopsTable.document},'$.rooms[*].coach ? (@.enabled == true && (@.status == "pending" || @.status == "analyzing"))')`).limit(50);
     for(const row of rows){
       const w=readWorkshop(row.document,row.organizationId);
       for(const room of w.rooms){
@@ -92,8 +93,8 @@ async function tick(){
   finally{polling=false;}
 }
 export function startProactiveCoach(){
-  const timer=setInterval(()=>void tick(),5000);
+  const timer=setInterval(()=>void runAsWorker(()=>tick()),5000);
   timer.unref();
-  void tick();
+  void runAsWorker(()=>tick());
   return ()=>clearInterval(timer);
 }

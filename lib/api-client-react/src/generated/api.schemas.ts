@@ -5,16 +5,6 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-export interface OrganizationInput {
-  /**
-     * @minLength 1
-     * @maxLength 120
-     */
-  name: string;
-  /** @maxLength 2000 */
-  description?: string;
-}
-
 export interface OrganizationEvidence {
   workshopCode: string;
   workshopTitle: string;
@@ -44,6 +34,23 @@ export interface OrganizationSummary {
   stale: boolean;
 }
 
+export type OrganizationRole = typeof OrganizationRole[keyof typeof OrganizationRole];
+
+
+export const OrganizationRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export type OrganizationSubscriptionStatus = typeof OrganizationSubscriptionStatus[keyof typeof OrganizationSubscriptionStatus];
+
+
+export const OrganizationSubscriptionStatus = {
+  'demo-active': 'demo-active',
+  'demo-paused': 'demo-paused',
+  locked: 'locked',
+} as const;
+
 export interface Organization {
   id: string;
   name: string;
@@ -51,6 +58,102 @@ export interface Organization {
   createdAt: string;
   workshopCount: number;
   summary?: OrganizationSummary;
+  role?: OrganizationRole;
+  subscriptionStatus?: OrganizationSubscriptionStatus;
+  summaryLocked?: boolean;
+}
+
+export interface Account {
+  userId: string;
+  email: string;
+  name: string;
+  organizations: Organization[];
+}
+
+export type OrganizationMemberRole = typeof OrganizationMemberRole[keyof typeof OrganizationMemberRole];
+
+
+export const OrganizationMemberRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface OrganizationMember {
+  userId: string;
+  email: string;
+  name: string;
+  role: OrganizationMemberRole;
+}
+
+export interface MemberInvitationInput {
+  /** @maxLength 254 */
+  email: string;
+}
+
+export interface AccessInvitation {
+  token: string;
+  expiresAt: string;
+}
+
+export interface InvitationAcceptance {
+  /**
+     * @minLength 32
+     * @maxLength 128
+     */
+  token: string;
+  organizationId?: string;
+}
+
+export type AcceptedInvitationKind = typeof AcceptedInvitationKind[keyof typeof AcceptedInvitationKind];
+
+
+export const AcceptedInvitationKind = {
+  'org-member': 'org-member',
+  'workshop-org': 'workshop-org',
+} as const;
+
+export interface AcceptedInvitation {
+  kind: AcceptedInvitationKind;
+  organizationId: string;
+  workshopCode?: string;
+}
+
+export type SubscriptionStubInputStatus = typeof SubscriptionStubInputStatus[keyof typeof SubscriptionStubInputStatus];
+
+
+export const SubscriptionStubInputStatus = {
+  'demo-active': 'demo-active',
+  'demo-paused': 'demo-paused',
+} as const;
+
+export interface SubscriptionStubInput {
+  status: SubscriptionStubInputStatus;
+}
+
+export interface RoomPasswordInput {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface NewRoomPasswordInput {
+  /**
+     * @minLength 12
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface OrganizationInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /** @maxLength 2000 */
+  description?: string;
 }
 
 export interface Submission {
@@ -169,6 +272,7 @@ export interface Room {
   listening?: RoomListening;
   audioReceipts?: AudioReceipt[];
   coach?: RoomCoachState;
+  locked?: boolean;
 }
 
 export interface Curveball {
@@ -417,6 +521,16 @@ export interface Intervention {
   reviewedSubmissionIds?: string[];
 }
 
+export type WorkshopParticipantOrganizationsItem = {
+  id: string;
+  name: string;
+};
+
+export type WorkshopInitialRoomPasswordsItem = {
+  roomId: string;
+  password: string;
+};
+
 export interface Workshop {
   id: string;
   code: string;
@@ -439,6 +553,12 @@ export interface Workshop {
   tags?: string[];
   status?: WorkshopStatus;
   outputs?: SavedOutput[];
+  organizerUserId?: string;
+  canOrganize?: boolean;
+  canReadAllRecords?: boolean;
+  participantOrganizations?: WorkshopParticipantOrganizationsItem[];
+  /** Only returned once on creation. Never persisted in workshop JSON or query caches. */
+  initialRoomPasswords?: WorkshopInitialRoomPasswordsItem[];
   lensScan?: LensScan;
   interventions?: Intervention[];
   createdAt: string;

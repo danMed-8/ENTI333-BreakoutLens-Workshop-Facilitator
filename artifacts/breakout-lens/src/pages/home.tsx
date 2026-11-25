@@ -1,4 +1,7 @@
 import { useState,useEffect } from "react";
+import { PasswordReveal, type Reveal } from "@/components/room-security";
+import { useAccount, activeOrgs } from "@/lib/auth";
+import type { Workshop } from "@workspace/api-client-react";
 import { Library } from "@/components/library";
 import { OrgSelect, TagInput, invalidateKnowledge } from "@/components/session-meta";
 import { Link, useLocation, useSearch } from "wouter";
@@ -20,9 +23,13 @@ export default function Home() {
   const { toast } = useToast();
   const initialOrg = new URLSearchParams(useSearch()).get("org") ?? "";
   const [libOrg, setLibOrgState] = useState(initialOrg);
-  const [orgId, setOrgId] = useState<string | null>(initialOrg && initialOrg !== "unassigned" ? initialOrg : null);
+  const account = useAccount();
+  const ownActive = activeOrgs(account.data?.organizations);
+  const [orgId, setOrgId] = useState<string | null>(null);
+  useEffect(() => { if (orgId && ownActive.some((o) => o.id === orgId)) return; const pick = ownActive.find((o) => o.id === initialOrg) ?? ownActive[0]; setOrgId(pick?.id ?? null); }, [ownActive.map((o) => o.id).join(",")]); // eslint-disable-line
+  const [reveal, setReveal] = useState<Reveal | null>(null);
   const [tags, setTags] = useState<string[]>([]);
-  const setLibOrg = (o: string) => { setLibOrgState(o); if (o !== "unassigned") setOrgId(o || null); else setOrgId(null); nav(o ? `/?org=${encodeURIComponent(o)}` : "/", { replace: true }); };
+  const setLibOrg = (o: string) => { setLibOrgState(o); if (o && ownActive.some((x) => x.id === o)) setOrgId(o); nav(o ? `/dashboard?org=${encodeURIComponent(o)}` : "/dashboard", { replace: true }); };
   const create = useCreateWorkshop();
   const sample = useLoadSampleWorkshop();
   const venture = useLoadVentureSample();
@@ -48,12 +55,16 @@ export default function Home() {
   const [createError, setCreateError] = useState<string | null>(null);
 
   const derivedTitle = title.trim() || topic.trim().split(/[.?!\n]/)[0].slice(0, 80).trim();
-  const valid = !!topic.trim() && !!derivedTitle && persona.trim() && stages.length > 0 && stages.every((s) => s.trim());
+  const valid = !!orgId && !!topic.trim() && !!derivedTitle && persona.trim() && stages.length > 0 && stages.every((s) => s.trim());
   const choosePb = (i: number) => { setPb(i); setStages(PLAYBOOKS[i].stages); setPersona(i === OPEN ? GENERAL_PERSONA : PLAYBOOKS[i].persona); };
 
-  const done = (w: { code: string; title: string }) => {
+  const done = (full: Workshop) => {
+    // Passwords are returned once: keep them only in component state, never in caches, storage or the URL.
+    const { initialRoomPasswords, ...w } = full;
+    create.reset(); sample.reset(); venture.reset(); demoCreate.reset();
     invalidateKnowledge(qc);
     setLastContext({ code: w.code, role: "facilitator", title: w.title });
+    if (initialRoomPasswords?.length) { setReveal({ code: w.code, title: w.title, rooms: initialRoomPasswords.map((p) => ({ ...p, name: w.rooms.find((r) => r.id === p.roomId)?.name ?? p.roomId })) }); return; }
     nav(`/workshops/${w.code}`);
   };
   const fail = (what: string) => (e: unknown) => toast({ title: `Could not ${what}`, description: apiErrorMessage(e, "The server did not accept the request. Try again."), variant: "destructive" });
@@ -179,15 +190,15 @@ export default function Home() {
 
           <details className="group rounded-2xl border bg-card/60 p-4" data-testid="details-examples">
             <summary className="cursor-pointer list-none flex items-center gap-2 text-sm font-medium"><Sparkles className="h-4 w-4 text-accent" />Examples and rehearsal<ChevronDown className="ml-auto h-4 w-4 transition-transform group-open:rotate-180" /></summary>
-            <p className="mt-2 text-xs text-muted-foreground">Prefilled sessions for trying things out. Not required for your own topic.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Prefilled sessions for trying things out, created in your first active organization. Not required for your own topic.</p>
             <div className="mt-3 space-y-2">
-              <button data-testid="button-start-live-demo" disabled={demoCreate.isPending} onClick={() => demoCreate.mutate(undefined, { onSuccess: done, onError: fail("start the rehearsal") })} className={`${btnGhost} w-full justify-start`}>
+              <button data-testid="button-start-live-demo" disabled={demoCreate.isPending || ownActive.length === 0} onClick={() => demoCreate.mutate(undefined, { onSuccess: done, onError: fail("start the rehearsal") })} className={`${btnGhost} w-full justify-start`}>
                 {demoCreate.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Rehearse with simulated participants
               </button>
-              <button data-testid="button-load-venture-sample" disabled={venture.isPending} onClick={() => venture.mutate(undefined, { onSuccess: done, onError: fail("load the venture sample") })} className={`${btnGhost} w-full justify-start`}>
+              <button data-testid="button-load-venture-sample" disabled={venture.isPending || ownActive.length === 0} onClick={() => venture.mutate(undefined, { onSuccess: done, onError: fail("load the venture sample") })} className={`${btnGhost} w-full justify-start`}>
                 {venture.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}Sample: startup validation lab
               </button>
-              <button data-testid="button-load-sample" disabled={sample.isPending} onClick={() => sample.mutate(undefined, { onSuccess: done, onError: fail("load the campus sample") })} className={`${btnGhost} w-full justify-start`}>
+              <button data-testid="button-load-sample" disabled={sample.isPending || ownActive.length === 0} onClick={() => sample.mutate(undefined, { onSuccess: done, onError: fail("load the campus sample") })} className={`${btnGhost} w-full justify-start`}>
                 {sample.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}Sample: campus mobility workshop
               </button>
             </div>
@@ -195,6 +206,7 @@ export default function Home() {
         </aside>
       </div>
       <div className="mx-auto max-w-5xl"><Library org={libOrg} setOrg={setLibOrg} /></div>
+      {reveal && <PasswordReveal reveal={reveal} onOpen={() => { const c = reveal.code; setReveal(null); nav(`/workshops/${c}`); }} />}
     </Shell>
   );
 }

@@ -3,17 +3,18 @@ import { Flowchart } from "@/components/flowchart";
 import { Link, useParams, useSearch, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateKnowledge } from "@/components/session-meta";
-import { Download, Loader2, Sparkles, MessageCircleQuestion, Printer, ArrowRight, ChevronDown, RefreshCw } from "lucide-react";
+import { Download, Loader2, Sparkles, MessageCircleQuestion, Printer, ArrowRight, ChevronDown, RefreshCw, Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { useGetWorkshop, getGetWorkshopQueryKey, useGenerateWorkshopOutput } from "@workspace/api-client-react";
 import type { Insight, Workshop, Synthesis, SavedOutput, OutputDocument, OutputFormat } from "@workspace/api-client-react";
 import { EvidenceToggle, EvidenceList, SimBadge } from "@/components/evidence";
 import { STATUS_META } from "@/components/interventions-panel";
 import { apiErrorMessage } from "@/components/demo-panel";
-import { Shell, Skel, ErrorState, SourceBadge, CopyButton, btnAccent, btnGhost, btnPrimary } from "@/components/shell";
+import { Shell, Skel, SourceBadge, CopyButton, btnAccent, btnGhost, btnPrimary } from "@/components/shell";
 import { WorkshopNav } from "@/components/workshop-nav";
 import { usePageTitle, synthesisMarkdown, roomColor, totalSubs, findSubmission, responsesFor, roomName, roomIndex, isSimulated, formatLabel, OUTPUT_FORMATS, outputLabel, isOutputFormat, outputMarkdown, downloadText } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
+import { AccessState, retryPolicy } from "@/lib/auth";
 
 function More({ title, count, children, id }: { title: string; count?: number; children: ReactNode; id: string }) {
   return (
@@ -220,7 +221,7 @@ export default function SynthesisPage() {
   const fp = new URLSearchParams(useSearch()).get("format");
   const fmt: OutputFormat = isOutputFormat(fp) ? fp : "adaptive";
   const setFmt = (f: OutputFormat) => nav(`/workshops/${code}/synthesis?format=${f}`, { replace: true });
-  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry:(failures,error)=>(error as {status?:number})?.status!==404&&failures<1, queryKey: getGetWorkshopQueryKey(code) } });
+  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry: retryPolicy, queryKey: getGetWorkshopQueryKey(code) } });
   const w = ws.data;
   usePageTitle(w ? `Summary · ${w.title}` : "Summary", "A summary across every room, shaped to the session's purpose.");
   const gen = useGenerateWorkshopOutput();
@@ -244,7 +245,18 @@ export default function SynthesisPage() {
   }, []);
 
   if (ws.isLoading) return <Shell><Skel className="h-12 w-64" /><Skel className="mt-6 h-40" /><Skel className="mt-4 h-64" /></Shell>;
-  if (ws.isError || !w) return <Shell><ErrorState title="Session not found" onRetry={() => ws.refetch()} /></Shell>;
+  if (ws.isError || !w) return <Shell><AccessState error={ws.error} what="this session" onRetry={() => ws.refetch()} /></Shell>;
+  if (!w.canReadAllRecords) return (
+    <Shell><WorkshopNav w={w} active="summary" />
+      <div className="mx-auto max-w-lg text-center py-12 rise" data-testid="state-summary-locked">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-secondary"><Lock className="h-6 w-6 text-accent" /></div>
+        <h2 className="font-display text-2xl font-bold mt-4">Cross-room summaries need every room</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Summaries quote all rooms, so they open only for the organizer or for someone who has unlocked every room with its password. Unlock the rooms you are missing from the Rooms menu.</p>
+        <Link href={`/workshops/${w.code}`} className={`${btnPrimary} mt-5`}>Back to session</Link>
+      </div>
+    </Shell>
+  );
+  const canGen = !!w.canOrganize;
 
   const total = totalSubs(w);
   const saved = latest(w, fmt);
@@ -291,7 +303,7 @@ export default function SynthesisPage() {
           {has && <button data-testid="button-print" onClick={() => window.print()} className={btnGhost}><Printer className="h-4 w-4" />Print</button>}
           {has && <CopyButton text={md} label="Copy" testId="button-copy-markdown" className="py-2.5 rounded-xl" />}
           {has && <button data-testid="button-download-markdown" onClick={download} className={btnGhost}><Download className="h-4 w-4" />.md</button>}
-          {has && <button data-testid="button-generate-synthesis" onClick={run} disabled={gen.isPending || total === 0} className={btnAccent}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Regenerate</button>}
+          {has && canGen && <button data-testid="button-generate-synthesis" onClick={run} disabled={gen.isPending || total === 0} className={btnAccent}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Regenerate</button>}
         </div>
       </header>
 
@@ -299,7 +311,7 @@ export default function SynthesisPage() {
         <div className="no-print mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-sm" role="status" data-testid="status-report-stale">
           <RefreshCw className="h-4 w-4 text-accent" />
           <span className="flex-1">{newSince > 0 ? `${newSince} new note${newSince === 1 ? "" : "s"} since this version.` : "The session changed since this version."} It is kept until you regenerate.</span>
-          <button onClick={run} disabled={gen.isPending} className="text-sm font-medium text-accent hover:underline" data-testid="button-regenerate-stale">Regenerate</button>
+          {canGen ? <button onClick={run} disabled={gen.isPending} className="text-sm font-medium text-accent hover:underline" data-testid="button-regenerate-stale">Regenerate</button> : <span className="text-xs text-muted-foreground">Only the organizer can regenerate.</span>}
         </div>
       )}
 
@@ -309,6 +321,7 @@ export default function SynthesisPage() {
           <h2 className="font-display text-2xl font-bold">No {outputLabel(fmt)} yet</h2>
           <p className="text-muted-foreground mt-1 max-w-md mx-auto">{total === 0 ? "The rooms need some conversation first." : `${OUTPUT_FORMATS.find((f) => f.id === fmt)?.hint} Built from ${total} notes across rooms. Other formats you have saved stay as they are.`}</p>
           {total === 0 ? <Link href={`/workshops/${w.code}`} className={`${btnPrimary} mt-4`}>Back to session</Link>
+            : !canGen ? <p className="mt-4 text-sm text-muted-foreground" data-testid="text-organizer-only">Only the session organizer can generate summaries. Saved ones appear here read-only.</p>
             : <button onClick={run} disabled={gen.isPending} className={`${btnAccent} mt-5`} data-testid="button-generate-output"><Sparkles className="h-4 w-4" />Generate {outputLabel(fmt)}</button>}
           {pendingFmt && pendingFmt !== fmt && <p className="mt-3 text-xs text-muted-foreground">Another format is generating. Wait for it to finish.</p>}
         </div>

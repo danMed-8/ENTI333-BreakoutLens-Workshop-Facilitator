@@ -19,7 +19,7 @@ export async function summarizeOrganization(org:Organization,workshops:Workshop[
   });
   const fingerprint=organizationFingerprint(workshops),generatedAt=now();
   const limits=[
-    "Organization grouping is not private access control; this application has no authentication.",
+    "Private organizational record. Access requires an eligible account and source-room authorization; share exported copies only with permission.",
     "Based on representative first/latest room contributions from every listed workshop, not an exhaustive review of every transcript.",
     "Participant claims, imported meeting notes and AI suggestions are not independently verified facts or agreed decisions.",
     ...(workshops.length===1?["Only one workshop is available; recurring cross-workshop themes and evolution cannot yet be established."]:[]),

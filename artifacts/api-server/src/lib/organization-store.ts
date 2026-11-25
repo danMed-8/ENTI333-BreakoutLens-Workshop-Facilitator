@@ -1,16 +1,27 @@
 import { createHash,randomUUID } from "node:crypto";
-import { db,organizationsTable,workshopsTable } from "@workspace/db";
-import { eq,asc,count } from "drizzle-orm";
+import { db,organizationsTable,workshopsTable,membershipsTable } from "@workspace/db";
+import { eq,asc,and,sql } from "drizzle-orm";
 import { GetOrganizationResponse } from "@workspace/api-zod";
 import type { z } from "zod/v4";
 import { readWorkshop,type Workshop,HttpError } from "./workshop-store";
 import { analysisFingerprint } from "./evidence";
 import { lockKnowledge,type KnowledgeTransaction } from "./knowledge-lock";
+import { membership,organizationScope,workshopAccess } from "./access-policy";
+import { userActor } from "./access-context";
 
 export type Organization=z.infer<typeof GetOrganizationResponse>;
 export type OrgSummary=NonNullable<Organization["summary"]>;
+async function organizationRows(id:string,tx:Pick<KnowledgeTransaction,"select">=db){
+  await membership(id,false,tx);
+  return tx.select().from(workshopsTable).where(and(await organizationScope(tx),
+    sql`(${workshopsTable.organizationId}=${id} or exists(select 1 from breakout_workshop_organizations p where p.workshop_id=${workshopsTable.id} and p.organization_id=${id}))`
+  )).orderBy(asc(workshopsTable.createdAt),asc(workshopsTable.id));
+}
 export async function organizationWorkshops(id:string,tx:Pick<KnowledgeTransaction,"select">=db){
-  const rows=await tx.select().from(workshopsTable).where(eq(workshopsTable.organizationId,id)).orderBy(asc(workshopsTable.createdAt),asc(workshopsTable.id));
+  const m=await membership(id,true,tx);
+  if(m.subscriptionStatus!=="demo-active")throw new HttpError(403,"Activate the demo subscription to generate organization knowledge.");
+  const rows=await organizationRows(id,tx);
+  for(const row of rows)if(!(await workshopAccess(row,tx)).canReadAllRecords)throw new HttpError(403,"Unlock every source room before generating this organization's knowledge summary.");
   return rows.map(r=>readWorkshop(r.document,r.organizationId));
 }
 export function organizationFingerprint(workshops:Workshop[]){
@@ -19,10 +30,13 @@ export function organizationFingerprint(workshops:Workshop[]){
   })))).digest("hex");
 }
 export async function getOrganization(id:string):Promise<Organization>{
+  const m=await membership(id);
   const [row]=await db.select().from(organizationsTable).where(eq(organizationsTable.id,id));
   if(!row)throw new HttpError(404,"Organization not found.");
-  const workshops=await organizationWorkshops(id);
-  const result=GetOrganizationResponse.parse({...row,createdAt:row.createdAt.toISOString(),workshopCount:workshops.length,summary:row.summary||undefined});
+  const rows=await organizationRows(id),workshops=rows.map(r=>readWorkshop(r.document,r.organizationId));
+  let summaryLocked=false;
+  for(const source of rows)if(!(await workshopAccess(source)).canReadAllRecords){summaryLocked=true;break;}
+  const result=GetOrganizationResponse.parse({...row,role:m.role,summaryLocked,createdAt:row.createdAt.toISOString(),workshopCount:workshops.length,summary:summaryLocked?undefined:row.summary||undefined});
   if(result.summary){
     if(result.summary.workshopCodes.some(code=>!workshops.some(w=>w.code===code)))delete result.summary;
     else result.summary.stale=result.summary.fingerprint!==organizationFingerprint(workshops);
@@ -30,19 +44,23 @@ export async function getOrganization(id:string):Promise<Organization>{
   return result;
 }
 export async function listOrganizations(){
-  const [orgs,counts]=await Promise.all([
-    db.select().from(organizationsTable).orderBy(asc(organizationsTable.name)),
-    db.select({id:workshopsTable.organizationId,value:count()}).from(workshopsTable).groupBy(workshopsTable.organizationId),
-  ]);
-  // Summaries are fetched on the organization page, not leaked into every menu.
-  return orgs.map(row=>GetOrganizationResponse.parse({...row,summary:undefined,createdAt:row.createdAt.toISOString(),
-    workshopCount:counts.find(c=>c.id===row.id)?.value||0}));
+  const a=userActor();
+  const orgs=await db.select({org:organizationsTable,role:membershipsTable.role}).from(organizationsTable)
+    .innerJoin(membershipsTable,eq(membershipsTable.organizationId,organizationsTable.id))
+    .where(eq(membershipsTable.userId,a.userId)).orderBy(asc(organizationsTable.name));
+  return Promise.all(orgs.map(async({org:row,role})=>GetOrganizationResponse.parse({...row,role,summary:undefined,createdAt:row.createdAt.toISOString(),
+    workshopCount:(await organizationRows(row.id)).length})));
 }
 export async function createOrganization(input:{name:string;description?:string}){
   const name=input.name.trim();
   if(!name)throw new HttpError(400,"Enter an organization name.");
   const id=randomUUID();
-  await db.insert(organizationsTable).values({id,name,description:input.description?.trim()||""});
+  const a=userActor();
+  await db.transaction(async tx=>{
+    await lockKnowledge(tx);
+    await tx.insert(organizationsTable).values({id,name,description:input.description?.trim()||"",createdBy:a.userId,subscriptionStatus:"demo-active"});
+    await tx.insert(membershipsTable).values({organizationId:id,userId:a.userId,role:"admin"});
+  });
   return getOrganization(id);
 }
 export async function saveOrganizationSummary(id:string,summary:OrgSummary){
