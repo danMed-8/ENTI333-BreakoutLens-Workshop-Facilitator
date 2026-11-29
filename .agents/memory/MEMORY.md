@@ -1,2 +1,3 @@
 - [Browser audio initialization](browser-audio.md) — this workspace's headless browser can hang on AudioWorklet loading despite exposing the API.
 - [Transcript import integrity](transcript-import-integrity.md) — retain oversized pastes and block saving; browser length limits can silently discard transcript text.
+- [Partial summary scope](partial-summary-scope.md) — allow summaries of readable rooms with explicit coverage; never relax room privacy or reuse broader cached findings.
