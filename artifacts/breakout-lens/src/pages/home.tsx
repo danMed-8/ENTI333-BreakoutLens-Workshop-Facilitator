@@ -22,14 +22,14 @@ export default function Home() {
   const [, nav] = useLocation();
   const { toast } = useToast();
   const initialOrg = new URLSearchParams(useSearch()).get("org") ?? "";
-  const [libOrg, setLibOrgState] = useState(initialOrg);
+  const libOrg = initialOrg;
   const account = useAccount();
   const ownActive = activeOrgs(account.data?.organizations);
   const [orgId, setOrgId] = useState<string | null>(null);
   useEffect(() => { if (orgId && ownActive.some((o) => o.id === orgId)) return; const pick = ownActive.find((o) => o.id === initialOrg) ?? ownActive[0]; setOrgId(pick?.id ?? null); }, [ownActive.map((o) => o.id).join(",")]); // eslint-disable-line
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [tags, setTags] = useState<string[]>([]);
-  const setLibOrg = (o: string) => { setLibOrgState(o); if (o && ownActive.some((x) => x.id === o)) setOrgId(o); nav(o ? `/dashboard?org=${encodeURIComponent(o)}` : "/dashboard", { replace: true }); };
+  const setLibOrg = (o: string) => { if (o && ownActive.some((x) => x.id === o)) setOrgId(o); nav(o ? `/dashboard?org=${encodeURIComponent(o)}` : "/dashboard", { replace: true }); };
   const create = useCreateWorkshop();
   const sample = useLoadSampleWorkshop();
   const venture = useLoadVentureSample();

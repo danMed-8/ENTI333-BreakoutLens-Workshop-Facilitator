@@ -581,6 +581,17 @@ components:
         role: {type: string, enum: [admin, member]}
         subscriptionStatus: {type: string, enum: [demo-active, demo-paused, locked]}
         summaryLocked: {type: boolean}
+        coverage: {$ref: "#/components/schemas/SummaryCoverage"}
+    SummaryCoverage:
+      type: object
+      required: [includedRooms, excludedRooms, includedSessions, excludedSessions, partial, scopeKey]
+      properties:
+        includedRooms: {type: integer}
+        excludedRooms: {type: integer}
+        includedSessions: {type: integer}
+        excludedSessions: {type: integer}
+        partial: {type: boolean}
+        scopeKey: {type: string}
     OrganizationEvidence:
       type: object
       required: [workshopCode, workshopTitle, roomId, submissionId, quote]
@@ -601,6 +612,7 @@ components:
       type: object
       required: [title, overview, recurringThemes, openGaps, decisionsIdeas, evolution, limitations, generatedAt, source, fingerprint, workshopCodes, stale]
       properties:
+        coverage: {$ref: "#/components/schemas/SummaryCoverage"}
         title: {type: string}
         overview: {type: string}
         recurringThemes: {type: array, items: {$ref: "#/components/schemas/OrganizationFinding"}}
@@ -617,6 +629,7 @@ components:
       type: object
       required: [items, total, page, pageSize]
       properties:
+        availableTags: {type: array, items: {type: string}}
         items: {type: array, items: {$ref: "#/components/schemas/Workshop"}}
         total: {type: integer}
         page: {type: integer}
@@ -745,6 +758,8 @@ components:
     WorkshopUpdate:
       type: object
       properties:
+        stageIndex: {type: integer, minimum: 0, maximum: 9}
+        expectedStage: {type: integer, minimum: 0, maximum: 9}
         advanceStage: {type: boolean}
         curveball: {type: string, minLength: 1, maxLength: 2000}
         organizationId: {type: [string, "null"]}

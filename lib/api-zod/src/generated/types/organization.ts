@@ -8,6 +8,7 @@
 import type { OrganizationRole } from './organizationRole';
 import type { OrganizationSubscriptionStatus } from './organizationSubscriptionStatus';
 import type { OrganizationSummary } from './organizationSummary';
+import type { SummaryCoverage } from './summaryCoverage';
 
 export interface Organization {
   id: string;
@@ -19,4 +20,5 @@ export interface Organization {
   role?: OrganizationRole;
   subscriptionStatus?: OrganizationSubscriptionStatus;
   summaryLocked?: boolean;
+  coverage?: SummaryCoverage;
 }

@@ -197,10 +197,16 @@ export function useRoomListening(options:Options){
       event.preventDefault();event.stopPropagation();
       if(!window.confirm("Stop listening and save pending transcript batches before leaving this room?"))return;
       void(async()=>{
-        await methods.current.stop();
-        while(processing.current)await new Promise(r=>setTimeout(r,100));
-        if(!queue.current.length)window.location.assign(target.href);
-        else showError("Audio has not been saved. Retry or download it before leaving.");
+        let timer:ReturnType<typeof setTimeout>|undefined;
+        try{
+          await Promise.race([
+            (async()=>{await methods.current.stop();while(processing.current)await new Promise(r=>setTimeout(r,100));})(),
+            new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error("Save deadline reached")),25000);}),
+          ]);
+          if(!queue.current.length)window.location.assign(target.href);
+          else showError("Audio has not been saved. Retry or download it before leaving.");
+        }catch{showError("Saving is taking too long. You are still in this room; wait, retry, or download unsaved audio before leaving.");}
+        finally{clearTimeout(timer);}
       })();
     };
     document.addEventListener("visibilitychange",hidden);window.addEventListener("beforeunload",unload);

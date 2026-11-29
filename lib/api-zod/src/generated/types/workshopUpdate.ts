@@ -8,6 +8,16 @@
 import type { WorkshopUpdateStatus } from './workshopUpdateStatus';
 
 export interface WorkshopUpdate {
+  /**
+     * @minimum 0
+     * @maximum 9
+     */
+  stageIndex?: number;
+  /**
+     * @minimum 0
+     * @maximum 9
+     */
+  expectedStage?: number;
   advanceStage?: boolean;
   /**
      * @minLength 1

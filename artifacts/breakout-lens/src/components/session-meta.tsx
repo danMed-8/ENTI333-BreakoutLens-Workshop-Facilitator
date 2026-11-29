@@ -27,15 +27,15 @@ export function invalidateKnowledge(qc: QueryClient) {
 
 export function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) => void }) {
   const [v, setV] = useState("");
-  const add = () => { const t = v.trim().slice(0, 40); if (t && !tags.includes(t) && tags.length < 20) onChange([...tags, t]); setV(""); };
+  const add = () => { const t = v.trim().replace(/^#+/,"").slice(0, 40); if (t && !tags.some(x=>x.toLowerCase()===t.toLowerCase()) && tags.length < 20) onChange([...tags, t]); setV(""); };
   return (
     <div>
       <div className="flex flex-wrap gap-1.5">
         {tags.map((t) => <span key={t} className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs" data-testid={`tag-${t}`}>{t}<button type="button" aria-label={`Remove ${t}`} onClick={() => onChange(tags.filter((x) => x !== t))}><X className="h-3 w-3" /></button></span>)}
       </div>
       <div className="mt-1.5 flex gap-2">
-        <input data-testid="input-tag" maxLength={40} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); } }} placeholder="Add a tag" className={`${field} py-2`} />
-        <button type="button" onClick={add} disabled={!v.trim() || tags.length >= 20} className={`${btnGhost} py-2`} data-testid="button-add-tag"><Plus className="h-4 w-4" /></button>
+        <input data-testid="input-tag" maxLength={40} value={v} onChange={(e) => setV(e.target.value)} onBlur={add} onKeyDown={(e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); } }} placeholder="Add a tag" className={`${field} py-2`} />
+        <button type="button" onMouseDown={e=>e.preventDefault()} onClick={add} disabled={!v.trim() || tags.length >= 20} className={`${btnGhost} py-2`} data-testid="button-add-tag"><Plus className="h-4 w-4" /></button>
       </div>
     </div>
   );

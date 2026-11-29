@@ -14,7 +14,7 @@ import { Shell, Skel, SourceBadge, CopyButton, btnAccent, btnGhost, btnPrimary }
 import { WorkshopNav } from "@/components/workshop-nav";
 import { usePageTitle, synthesisMarkdown, roomColor, totalSubs, findSubmission, responsesFor, roomName, roomIndex, isSimulated, formatLabel, OUTPUT_FORMATS, outputLabel, isOutputFormat, outputMarkdown, downloadText } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
-import { AccessState, retryPolicy } from "@/lib/auth";
+import { AccessState, retryPolicy, recoveryInterval, terminalAccessError, RecoveryBanner } from "@/lib/auth";
 
 function More({ title, count, children, id }: { title: string; count?: number; children: ReactNode; id: string }) {
   return (
@@ -221,7 +221,7 @@ export default function SynthesisPage() {
   const fp = new URLSearchParams(useSearch()).get("format");
   const fmt: OutputFormat = isOutputFormat(fp) ? fp : "adaptive";
   const setFmt = (f: OutputFormat) => nav(`/workshops/${code}/synthesis?format=${f}`, { replace: true });
-  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry: retryPolicy, queryKey: getGetWorkshopQueryKey(code) } });
+  const ws = useGetWorkshop(code, { query: { refetchInterval: recoveryInterval, retry: retryPolicy, queryKey: getGetWorkshopQueryKey(code) } });
   const w = ws.data;
   usePageTitle(w ? `Summary · ${w.title}` : "Summary", "A summary across every room, shaped to the session's purpose.");
   const gen = useGenerateWorkshopOutput();
@@ -245,7 +245,7 @@ export default function SynthesisPage() {
   }, []);
 
   if (ws.isLoading) return <Shell><Skel className="h-12 w-64" /><Skel className="mt-6 h-40" /><Skel className="mt-4 h-64" /></Shell>;
-  if (ws.isError || !w) return <Shell><AccessState error={ws.error} what="this session" onRetry={() => ws.refetch()} /></Shell>;
+  if ((ws.isError && terminalAccessError(ws.error)) || !w) return <Shell><AccessState error={ws.error} what="this session" onRetry={() => ws.refetch()} /></Shell>;
   if (!w.canReadAllRecords) return (
     <Shell><WorkshopNav w={w} active="summary" />
       <div className="mx-auto max-w-lg text-center py-12 rise" data-testid="state-summary-locked">
@@ -280,6 +280,7 @@ export default function SynthesisPage() {
   return (
     <Shell>
       <WorkshopNav w={w} active="summary" />
+      <RecoveryBanner error={ws.error}/>
 
       <div className="no-print -mx-1 px-1 mb-6 flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Output format" data-testid="tabs-output-format">
         {OUTPUT_FORMATS.map((f) => {

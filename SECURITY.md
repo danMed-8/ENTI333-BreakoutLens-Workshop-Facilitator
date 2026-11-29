@@ -15,6 +15,7 @@
 - Unlocks are tied to the verified login session, user, room and password version, and expire after eight hours. Resetting a password revokes previous grants.
 - Failed password attempts are limited in PostgreSQL, so signing in again or restarting the server does not reset the one-minute limit.
 - Locked rooms return an allowlisted metadata shape with no notes, transcripts, coaching or audio metadata. Cross-room reports require access to every source room.
+- Organization knowledge summaries are separate: admins may generate partial reports from currently readable rooms only. Coverage and limitations identify excluded rooms/sessions. Snapshots are isolated by user, login, exact room set and password versions, and access is revalidated before saving and reading. Partial results never replace full shared summaries. Legacy unscoped caches are not served.
 - Membership and collaboration revocation are checked against the database on protected requests. Writes and AI-result commits revalidate access; membership/grant changes share the short knowledge-write lock.
 - Legacy sessions without a recorded organizer are preserved but inaccessible. There is no public claim endpoint. Recovery must explicitly establish the correct verified organizer and organization; never assign old records to the first signup.
 - Previously downloaded/copied reports cannot be revoked remotely. Treat exports as private organizational records.

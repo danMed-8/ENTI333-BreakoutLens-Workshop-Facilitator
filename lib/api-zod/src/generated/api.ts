@@ -19,6 +19,14 @@ export const GetAccountResponse = zod.object({
   "createdAt": zod.string(),
   "workshopCount": zod.int(),
   "summary": zod.object({
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional(),
   "title": zod.string(),
   "overview": zod.string(),
   "recurringThemes": zod.array(zod.object({
@@ -74,7 +82,15 @@ export const GetAccountResponse = zod.object({
 }).optional(),
   "role": zod.enum(['admin', 'member']).optional(),
   "subscriptionStatus": zod.enum(['demo-active', 'demo-paused', 'locked']).optional(),
-  "summaryLocked": zod.boolean().optional()
+  "summaryLocked": zod.boolean().optional(),
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional()
 }))
 })
 
@@ -133,6 +149,14 @@ export const UpdateSubscriptionStubResponse = zod.object({
   "createdAt": zod.string(),
   "workshopCount": zod.int(),
   "summary": zod.object({
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional(),
   "title": zod.string(),
   "overview": zod.string(),
   "recurringThemes": zod.array(zod.object({
@@ -188,7 +212,15 @@ export const UpdateSubscriptionStubResponse = zod.object({
 }).optional(),
   "role": zod.enum(['admin', 'member']).optional(),
   "subscriptionStatus": zod.enum(['demo-active', 'demo-paused', 'locked']).optional(),
-  "summaryLocked": zod.boolean().optional()
+  "summaryLocked": zod.boolean().optional(),
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional()
 })
 
 
@@ -1488,6 +1520,14 @@ export const ListOrganizationsResponseItem = zod.object({
   "createdAt": zod.string(),
   "workshopCount": zod.int(),
   "summary": zod.object({
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional(),
   "title": zod.string(),
   "overview": zod.string(),
   "recurringThemes": zod.array(zod.object({
@@ -1543,7 +1583,15 @@ export const ListOrganizationsResponseItem = zod.object({
 }).optional(),
   "role": zod.enum(['admin', 'member']).optional(),
   "subscriptionStatus": zod.enum(['demo-active', 'demo-paused', 'locked']).optional(),
-  "summaryLocked": zod.boolean().optional()
+  "summaryLocked": zod.boolean().optional(),
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional()
 })
 export const ListOrganizationsResponse = zod.array(ListOrganizationsResponseItem)
 
@@ -1566,6 +1614,14 @@ export const CreateOrganizationResponse = zod.object({
   "createdAt": zod.string(),
   "workshopCount": zod.int(),
   "summary": zod.object({
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional(),
   "title": zod.string(),
   "overview": zod.string(),
   "recurringThemes": zod.array(zod.object({
@@ -1621,7 +1677,15 @@ export const CreateOrganizationResponse = zod.object({
 }).optional(),
   "role": zod.enum(['admin', 'member']).optional(),
   "subscriptionStatus": zod.enum(['demo-active', 'demo-paused', 'locked']).optional(),
-  "summaryLocked": zod.boolean().optional()
+  "summaryLocked": zod.boolean().optional(),
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional()
 })
 
 
@@ -1636,6 +1700,14 @@ export const GetOrganizationResponse = zod.object({
   "createdAt": zod.string(),
   "workshopCount": zod.int(),
   "summary": zod.object({
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional(),
   "title": zod.string(),
   "overview": zod.string(),
   "recurringThemes": zod.array(zod.object({
@@ -1691,7 +1763,15 @@ export const GetOrganizationResponse = zod.object({
 }).optional(),
   "role": zod.enum(['admin', 'member']).optional(),
   "subscriptionStatus": zod.enum(['demo-active', 'demo-paused', 'locked']).optional(),
-  "summaryLocked": zod.boolean().optional()
+  "summaryLocked": zod.boolean().optional(),
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional()
 })
 
 
@@ -1706,6 +1786,14 @@ export const GenerateOrganizationSummaryResponse = zod.object({
   "createdAt": zod.string(),
   "workshopCount": zod.int(),
   "summary": zod.object({
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional(),
   "title": zod.string(),
   "overview": zod.string(),
   "recurringThemes": zod.array(zod.object({
@@ -1761,7 +1849,15 @@ export const GenerateOrganizationSummaryResponse = zod.object({
 }).optional(),
   "role": zod.enum(['admin', 'member']).optional(),
   "subscriptionStatus": zod.enum(['demo-active', 'demo-paused', 'locked']).optional(),
-  "summaryLocked": zod.boolean().optional()
+  "summaryLocked": zod.boolean().optional(),
+  "coverage": zod.object({
+  "includedRooms": zod.int(),
+  "excludedRooms": zod.int(),
+  "includedSessions": zod.int(),
+  "excludedSessions": zod.int(),
+  "partial": zod.boolean(),
+  "scopeKey": zod.string()
+}).optional()
 })
 
 
@@ -1790,6 +1886,7 @@ export const browseLibraryResponseItemsItemCurveballSuggestionContentMax = 2000;
 
 
 export const BrowseLibraryResponse = zod.object({
+  "availableTags": zod.array(zod.string()).optional(),
   "items": zod.array(zod.object({
   "id": zod.string(),
   "code": zod.string(),
@@ -6398,6 +6495,12 @@ export const UpdateWorkshopParams = zod.object({
   "code": zod.coerce.string()
 })
 
+export const updateWorkshopBodyStageIndexMin = 0;
+export const updateWorkshopBodyStageIndexMax = 9;
+
+export const updateWorkshopBodyExpectedStageMin = 0;
+export const updateWorkshopBodyExpectedStageMax = 9;
+
 export const updateWorkshopBodyCurveballMax = 2000;
 
 export const updateWorkshopBodyTagsItemMax = 40;
@@ -6407,6 +6510,8 @@ export const updateWorkshopBodyTagsMax = 20;
 
 
 export const UpdateWorkshopBody = zod.object({
+  "stageIndex": zod.int().min(updateWorkshopBodyStageIndexMin).max(updateWorkshopBodyStageIndexMax).optional(),
+  "expectedStage": zod.int().min(updateWorkshopBodyExpectedStageMin).max(updateWorkshopBodyExpectedStageMax).optional(),
   "advanceStage": zod.boolean().optional(),
   "curveball": zod.string().min(1).max(updateWorkshopBodyCurveballMax).optional(),
   "organizationId": zod.string().nullish(),

@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { OrganizationFinding } from './organizationFinding';
+import type { SummaryCoverage } from './summaryCoverage';
 
 export interface OrganizationSummary {
+  coverage?: SummaryCoverage;
   title: string;
   overview: string;
   recurringThemes: OrganizationFinding[];

@@ -5,6 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface SummaryCoverage {
+  includedRooms: number;
+  excludedRooms: number;
+  includedSessions: number;
+  excludedSessions: number;
+  partial: boolean;
+  scopeKey: string;
+}
+
 export interface OrganizationEvidence {
   workshopCode: string;
   workshopTitle: string;
@@ -20,6 +29,7 @@ export interface OrganizationFinding {
 }
 
 export interface OrganizationSummary {
+  coverage?: SummaryCoverage;
   title: string;
   overview: string;
   recurringThemes: OrganizationFinding[];
@@ -61,6 +71,7 @@ export interface Organization {
   role?: OrganizationRole;
   subscriptionStatus?: OrganizationSubscriptionStatus;
   summaryLocked?: boolean;
+  coverage?: SummaryCoverage;
 }
 
 export interface Account {
@@ -566,6 +577,7 @@ export interface Workshop {
 }
 
 export interface WorkshopLibrary {
+  availableTags?: string[];
   items: Workshop[];
   total: number;
   page: number;
@@ -689,6 +701,16 @@ export const WorkshopUpdateStatus = {
 } as const;
 
 export interface WorkshopUpdate {
+  /**
+     * @minimum 0
+     * @maximum 9
+     */
+  stageIndex?: number;
+  /**
+     * @minimum 0
+     * @maximum 9
+     */
+  expectedStage?: number;
   advanceStage?: boolean;
   /**
      * @minLength 1

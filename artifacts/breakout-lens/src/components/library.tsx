@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Search, Plus, Loader2, ArrowRight, ChevronLeft, ChevronRight, Pencil, BookOpen, Building2 } from "lucide-react";
 import { useBrowseLibrary, getBrowseLibraryQueryKey, useListOrganizations, useCreateOrganization, getGetAccountQueryKey } from "@workspace/api-client-react";
 import type { BrowseLibraryParams, BrowseLibraryStatus, Workshop } from "@workspace/api-client-react";
@@ -72,17 +72,19 @@ export function Library({ org, setOrg }: { org: string; setOrg: (o: string) => v
   const [dq, setDq] = useState("");
   const [tag, setTag] = useState("");
   const [status, setStatus] = useState<BrowseLibraryStatus | "">("");
-  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({key:"",page:1});
   const [newOrg, setNewOrg] = useState(false);
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 300); return () => clearTimeout(t); }, [q]);
-  useEffect(() => { setPage(1); }, [dq, tag, status, org]);
+  const filterKey=JSON.stringify([dq,tag,status,org]);
+  const page=pagination.key===filterKey?pagination.page:1;
+  const setPage=(page:number)=>setPagination({key:filterKey,page});
 
   const params: BrowseLibraryParams = { page, pageSize: PAGE };
   if (org) params.organizationId = org;
   if (dq) params.q = dq;
   if (tag.trim()) params.tag = tag.trim();
   if (status) params.status = status;
-  const lib = useBrowseLibrary(params, { query: { queryKey: getBrowseLibraryQueryKey(params), placeholderData: keepPreviousData } });
+  const lib = useBrowseLibrary(params, { query: { queryKey: getBrowseLibraryQueryKey(params) } });
   const names = new Map(orgs.data?.map((o) => [o.id, o.name]) ?? []);
   const total = lib.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
@@ -108,7 +110,7 @@ export function Library({ org, setOrg }: { org: string; setOrg: (o: string) => v
 
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_160px_150px]">
         <label className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><input data-testid="input-library-search" aria-label="Search sessions" maxLength={200} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search titles, topics and tags..." className={`${field} pl-9`} /></label>
-        <input data-testid="input-library-tag" aria-label="Tag" maxLength={40} value={tag} onChange={(e) => setTag(e.target.value)} placeholder="Tag" className={field} />
+        <div><input list="library-tags" data-testid="input-library-tag" aria-label="Exact tag, case insensitive" maxLength={40} value={tag} onChange={(e) => setTag(e.target.value)} placeholder="Exact tag (any case)" className={field} /><datalist id="library-tags">{lib.data?.availableTags?.map(t=><option key={t} value={t}/>)}</datalist></div>
         <select data-testid="select-library-status" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as BrowseLibraryStatus | "")} className={field}>
           <option value="">Any status</option>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
@@ -117,14 +119,15 @@ export function Library({ org, setOrg }: { org: string; setOrg: (o: string) => v
       <div className="mt-4 space-y-2" aria-busy={lib.isFetching}>
         {lib.isLoading && [0, 1, 2, 3].map((i) => <Skel key={i} className="h-16" />)}
         {lib.isError && <div className="rounded-2xl border p-4 text-sm flex items-center justify-between gap-3" data-testid="error-library">Could not load the library. Check your connection.<button className={btnGhost} onClick={() => lib.refetch()} data-testid="button-retry-library">Retry</button></div>}
-        {lib.data && lib.data.items.length === 0 && (
+        {q.trim()!==dq && <p role="status" className="text-sm text-muted-foreground">Updating search…</p>}
+        {lib.data && !lib.isError && lib.data.items.length === 0 && (
           <div className="rounded-2xl border border-dashed p-8 text-center" data-testid="state-empty-workshops">
             <div className="mx-auto w-fit opacity-50"><LensMark size={34} /></div>
             <p className="mt-2 text-sm text-muted-foreground">{filtered ? "No sessions match these filters." : org ? "No sessions in this group yet." : "No sessions yet. Write a topic above and start one."}</p>
             {filtered && <button className="mt-2 text-sm text-accent hover:underline" onClick={() => { setQ(""); setTag(""); setStatus(""); }} data-testid="button-clear-filters">Clear filters</button>}
           </div>
         )}
-        {lib.data?.items.map((w, i) => <Row key={w.id} w={w} i={i} orgName={w.organizationId ? names.get(w.organizationId) : undefined} />)}
+        {!lib.isError && lib.data?.items.map((w, i) => <Row key={w.id} w={w} i={i} orgName={w.organizationId ? names.get(w.organizationId) : undefined} />)}
       </div>
 
       {total > PAGE && (

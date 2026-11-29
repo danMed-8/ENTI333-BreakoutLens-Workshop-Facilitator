@@ -13,7 +13,7 @@ import { usePageTitle, roomColor, timeAgo, absUrl, totalSubs, setLastContext, st
 import { LensPanel } from "@/components/lens-panel";
 import { InterventionsPanel } from "@/components/interventions-panel";
 import { useToast } from "@/hooks/use-toast";
-import { AccessState, retryPolicy } from "@/lib/auth";
+import { AccessState, retryPolicy, recoveryInterval, terminalAccessError, RecoveryBanner } from "@/lib/auth";
 import { DemoPanel, apiErrorMessage } from "@/components/demo-panel";
 
 export default function Monitor() {
@@ -23,7 +23,7 @@ export default function Monitor() {
   const search = new URLSearchParams(useSearch());
   const view = search.get("view") === "insights" ? "insights" : "rooms";
   const { toast } = useToast();
-  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry: retryPolicy, queryKey: getGetWorkshopQueryKey(code) } });
+  const ws = useGetWorkshop(code, { query: { refetchInterval: recoveryInterval, retry: retryPolicy, queryKey: getGetWorkshopQueryKey(code) } });
   const w = ws.data;
   usePageTitle(w ? `Session · ${w.title}` : "Session", "Host view across all rooms.");
   const update = useUpdateWorkshop();
@@ -41,7 +41,7 @@ export default function Monitor() {
   const err = (t: string) => (e: unknown) => toast({ title: t, description: apiErrorMessage(e, "Please try again."), variant: "destructive" });
 
   if (ws.isLoading) return <Shell><Skel className="h-12 w-64" /><Skel className="mt-6 h-32" /><div className="mt-6 grid md:grid-cols-2 xl:grid-cols-3 gap-4">{[0, 1, 2].map((i) => <Skel key={i} className="h-44" />)}</div></Shell>;
-  if (ws.isError || !w) return <Shell><AccessState error={ws.error} what={`session ${code}`} onRetry={() => ws.refetch()} /></Shell>;
+  if ((ws.isError && terminalAccessError(ws.error)) || !w) return <Shell><AccessState error={ws.error} what={`session ${code}`} onRetry={() => ws.refetch()} /></Shell>;
   const host = !!w.canOrganize;
 
   const isFinal = w.currentStage >= w.stages.length - 1;
@@ -59,6 +59,7 @@ export default function Monitor() {
   return (
     <Shell>
       <WorkshopNav w={w} active="session" />
+      <RecoveryBanner error={ws.error}/>
 
       <section className="rise grid lg:grid-cols-[1fr_auto] gap-4">
         <div className="rounded-3xl border bg-card p-5 sm:p-6">
@@ -69,8 +70,12 @@ export default function Monitor() {
               <div className="font-display text-2xl font-bold" data-testid="text-stage">{w.stages[w.currentStage]}</div>
               <div className="flex gap-1 mt-2 max-w-xs">{w.stages.map((s, i) => <span key={i} title={s} data-testid={`stage-${i}`} className={`h-1.5 flex-1 rounded-full ${i <= w.currentStage ? "bg-accent" : "bg-muted"}`} />)}</div>
             </div>
-            {host && <button data-testid="button-advance-stage" disabled={isFinal || update.isPending || demoBusy} className={btnPrimary}
-              onClick={() => update.mutate({ code, data: { advanceStage: true } }, { onSuccess: (nw) => { apply(nw); toast({ title: `Moved to ${nw.stages[nw.currentStage]}` }); }, onError: err("Could not advance") })}>
+            {host && <select aria-label="Switch session stage" data-testid="select-session-stage" value={w.currentStage} disabled={update.isPending||demoBusy||!!ws.error} className={field}
+              onChange={e=>update.mutate({code,data:{stageIndex:Number(e.target.value),expectedStage:w.currentStage}},{onSuccess:apply,onError:err("Could not switch stage")})}>
+              {w.stages.map((s,i)=><option key={i} value={i}>{i+1}. {s}</option>)}
+            </select>}
+            {host && <button data-testid="button-advance-stage" disabled={isFinal || update.isPending || demoBusy || !!ws.error} className={btnPrimary}
+              onClick={() => update.mutate({ code, data: { advanceStage: true,expectedStage:w.currentStage } }, { onSuccess: (nw) => { apply(nw); toast({ title: `Moved to ${nw.stages[nw.currentStage]}` }); }, onError: err("Could not advance") })}>
               {update.isPending && update.variables?.data.advanceStage ? <Loader2 className="h-4 w-4 animate-spin" /> : isFinal ? <Check className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}{isFinal ? "Final stage" : `Next: ${w.stages[w.currentStage + 1]}`}
             </button>}
           </div>

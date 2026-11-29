@@ -25,6 +25,16 @@ export function clearPrivateState(qc: QueryClient, preserveInvitation = false) {
 }
 
 export const httpStatus = (e: unknown) => (e as { status?: number } | null)?.status;
+export const terminalAccessError = (e: unknown) => [401,403,404].includes(httpStatus(e) ?? 0);
+/** Continue checking after transient failures, but never poll past revoked access. */
+export const recoveryInterval = (q: {state:{error:unknown;errorUpdateCount:number}}, normal = 3000) => {
+  if(terminalAccessError(q.state.error))return false;
+  if(!q.state.error)return normal;
+  return Math.min(60000, Math.max(normal,5000)*2**Math.min(q.state.errorUpdateCount,3));
+};
+export function RecoveryBanner({error}:{error:unknown}){
+  return error&&!terminalAccessError(error)?<div role="status" className="my-3 rounded-xl border p-3 text-sm">Connection interrupted. Reconnecting automatically; your unsaved input stays here.</div>:null;
+}
 /** Never retry auth, permission or not-found answers; the server is authoritative. */
 export const retryPolicy = (failures: number, e: unknown) => { const s = httpStatus(e); return !(s === 401 || s === 403 || s === 404) && failures < 1; };
 
@@ -95,7 +105,7 @@ export function Protected({ children }: { children: ReactNode }) {
   if (!isLoaded) return <Shell><Skel className="h-12 w-64" /><Skel className="mt-6 h-48" /></Shell>;
   if (!isSignedIn) return <Redirect to="/" />;
   if (account.isLoading) return <Shell><Skel className="h-12 w-64" /><Skel className="mt-6 h-48" /></Shell>;
-  if (account.isError || !account.data) return <Shell><AccessState error={account.error} what="your account" onRetry={() => account.refetch()} /></Shell>;
+  if ((account.isError && (terminalAccessError(account.error)||!account.data)) || !account.data) return <Shell><AccessState error={account.error} what="your account" onRetry={() => account.refetch()} /></Shell>;
   if (account.data.organizations.length === 0) return <Onboarding />;
   return <>{children}</>;
 }

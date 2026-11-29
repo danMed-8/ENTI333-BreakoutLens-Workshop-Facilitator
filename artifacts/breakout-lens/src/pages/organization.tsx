@@ -8,7 +8,7 @@ import { invalidateKnowledge } from "@/components/session-meta";
 import { apiErrorMessage } from "@/components/demo-panel";
 import { usePageTitle, subPath, absUrl, downloadText, isAI, timeAgo } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
-import { AccessState, retryPolicy } from "@/lib/auth";
+import { AccessState, retryPolicy, recoveryInterval, terminalAccessError, RecoveryBanner } from "@/lib/auth";
 
 const SECTIONS: { key: "recurringThemes" | "openGaps" | "decisionsIdeas" | "evolution"; label: string; tone: string }[] = [
   { key: "recurringThemes", label: "Recurring themes", tone: "hsl(174 52% 34%)" },
@@ -29,7 +29,7 @@ export default function OrganizationPage() {
   const { organizationId = "" } = useParams();
   const qc = useQueryClient();
   const { toast } = useToast();
-  const org = useGetOrganization(organizationId, { query: { queryKey: getGetOrganizationQueryKey(organizationId), refetchOnMount: "always", refetchInterval: (q) => (q.state.error ? false : 30000), retry: retryPolicy } });
+  const org = useGetOrganization(organizationId, { query: { queryKey: getGetOrganizationQueryKey(organizationId), refetchOnMount: "always", refetchInterval: q=>recoveryInterval(q,30000), retry: retryPolicy } });
   const libParams = { organizationId, pageSize: 6, page: 1 };
   const lib = useBrowseLibrary(libParams, { query: { queryKey: getBrowseLibraryQueryKey(libParams), retry: retryPolicy } });
   const gen = useGenerateOrganizationSummary();
@@ -37,7 +37,7 @@ export default function OrganizationPage() {
   usePageTitle(o ? `${o.name} knowledge` : "Organization", "What this group's sessions add up to.");
 
   if (org.isLoading) return <Shell><Skel className="h-12 w-72" /><Skel className="mt-6 h-40" /><Skel className="mt-4 h-64" /></Shell>;
-  if (org.isError || !o) return <Shell><AccessState error={org.error} what="this organization" onRetry={() => org.refetch()} /></Shell>;
+  if ((org.isError && terminalAccessError(org.error)) || !o) return <Shell><AccessState error={org.error} what="this organization" onRetry={() => org.refetch()} /></Shell>;
   const isAdmin = o.role === "admin";
 
   const s = o.summaryLocked ? undefined : o.summary;
@@ -50,6 +50,7 @@ export default function OrganizationPage() {
 
   return (
     <Shell>
+      <RecoveryBanner error={org.error}/>
       <Link href={`/dashboard?org=${o.id}`} className="no-print inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" data-testid="link-back-library"><ArrowLeft className="h-4 w-4" />Library: {o.name}</Link>
       <header className="rise mt-4 flex flex-wrap items-end gap-4">
         <div className="flex-1 min-w-[240px]">
@@ -65,7 +66,11 @@ export default function OrganizationPage() {
           {isAdmin && <button className={btnAccent} onClick={run} disabled={gen.isPending || n === 0} data-testid="button-generate-org-summary">{gen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{s ? "Regenerate" : "Generate knowledge summary"}</button>}
         </div>
       </header>
-      {isAdmin && !s && n > 0 && <p className="no-print mt-2 text-xs text-muted-foreground text-right">Uses paid AI credits. Runs only when you click. You need access to every room it reads.</p>}
+      {isAdmin && !s && n > 0 && <p className="no-print mt-2 text-xs text-muted-foreground text-right">Uses paid AI credits. Runs only when you click. Only your currently readable rooms are included.</p>}
+      {o.coverage && <div className="mt-4 rounded-2xl border p-4 text-sm" data-testid="summary-coverage">
+        <strong>{o.coverage.partial?"Partial coverage":"Full room coverage"}</strong>: {o.coverage.includedRooms} included rooms; {o.coverage.excludedRooms} excluded rooms. {o.coverage.includedSessions} included sessions; {o.coverage.excludedSessions} wholly excluded sessions.
+        {o.coverage.partial&&<p className="mt-1 text-muted-foreground">Locked rooms are not read or quoted. Generate from available rooms now, or unlock additional rooms from the session library. Findings cannot establish gaps or consensus across excluded rooms.</p>}
+      </div>}
       {o.summaryLocked && <div className="mt-6 flex gap-3 rounded-2xl border-2 border-dashed p-4 text-sm" data-testid="state-org-summary-locked"><Lock className="h-4 w-4 mt-0.5 text-accent shrink-0" /><span>The saved knowledge summary quotes rooms you have not unlocked, so it is hidden from you. Unlock those rooms with their passwords{isAdmin ? ", then generate again." : ", or ask an organization admin."}</span></div>}
 
       {s?.stale && !gen.isPending && (

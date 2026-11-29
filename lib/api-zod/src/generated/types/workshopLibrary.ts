@@ -8,6 +8,7 @@
 import type { Workshop } from './workshop';
 
 export interface WorkshopLibrary {
+  availableTags?: string[];
   items: Workshop[];
   total: number;
   page: number;

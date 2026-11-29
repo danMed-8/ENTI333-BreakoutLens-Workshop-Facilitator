@@ -361,12 +361,21 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
-
-  if (!response.ok) {
-    const errorData = await parseErrorBody(response, method);
-    throw new ApiError(response, errorData, requestInfo);
+  const controller=new AbortController();
+  const external=init.signal??(isRequest(input)?input.signal:undefined);
+  const abort=()=>controller.abort(external?.reason);
+  if(external?.aborted)abort();else external?.addEventListener("abort",abort,{once:true});
+  const timer=setTimeout(()=>controller.abort(new DOMException(
+    method==="GET"?"Request timed out. Reconnecting automatically.":"Request timed out. Check whether it saved before trying again.",
+    "TimeoutError")),method==="GET"?20000:120000);
+  try{
+    const response = await fetch(input, { ...init, method, headers,signal:controller.signal });
+    if (!response.ok) {
+      const errorData = await parseErrorBody(response, method);
+      throw new ApiError(response, errorData, requestInfo);
+    }
+    return (await parseSuccessBody(response, responseType, requestInfo)) as T;
+  }finally{
+    clearTimeout(timer);external?.removeEventListener("abort",abort);
   }
-
-  return (await parseSuccessBody(response, responseType, requestInfo)) as T;
 }

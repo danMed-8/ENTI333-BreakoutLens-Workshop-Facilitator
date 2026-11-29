@@ -112,8 +112,10 @@ export async function browseLibrary(input:{organizationId?:string;q?:string;tag?
     await membership(input.organizationId);
     filters.push(sql`(${workshopsTable.organizationId}=${input.organizationId} or exists(select 1 from ${workshopOrganizationsTable} p where p.workshop_id=${workshopsTable.id} and p.organization_id=${input.organizationId}))`);
   }
+  const tagRows=await db.select({tags:sql<string[]>`coalesce(${workshopsTable.document}->'tags','[]'::jsonb)`}).from(workshopsTable).where(and(...filters));
+  const availableTags=[...new Set(tagRows.flatMap(r=>r.tags))].sort((a,b)=>a.localeCompare(b));
   if(input.status)filters.push(sql`coalesce(${workshopsTable.document}->>'status','active')=${input.status}`);
-  if(input.tag?.trim())filters.push(sql`exists(select 1 from jsonb_array_elements_text(coalesce(${workshopsTable.document}->'tags','[]'::jsonb)) as t(tag) where lower(t.tag)=lower(${input.tag.trim()}))`);
+  if(input.tag?.trim())filters.push(sql`exists(select 1 from jsonb_array_elements_text(coalesce(${workshopsTable.document}->'tags','[]'::jsonb)) as t(tag) where lower(ltrim(trim(t.tag),'#'))=lower(${input.tag.trim().replace(/^#+/,"")}))`);
   if(input.q?.trim()){
     const pattern=`%${input.q.trim().replace(/[\\%_]/g,"\\$&")}%`;
     // Searching locked room content would expose it through match counts.
@@ -124,7 +126,7 @@ export async function browseLibrary(input:{organizationId?:string;q?:string;tag?
     db.select().from(workshopsTable).where(where).orderBy(desc(workshopsTable.createdAt),desc(workshopsTable.id)).limit(pageSize).offset((page-1)*pageSize),
     db.select({value:count()}).from(workshopsTable).where(where),
   ]);
-  return {items:await Promise.all(rows.map(r=>workshopForActor(readWorkshop(r.document,r.organizationId),r))),total:total.value,page,pageSize};
+  return {items:await Promise.all(rows.map(r=>workshopForActor(readWorkshop(r.document,r.organizationId),r))),total:total.value,page,pageSize,availableTags};
 }
 export function findRoom(w: Workshop, id: string): Room {
   const room = w.rooms.find(r => r.id === id);

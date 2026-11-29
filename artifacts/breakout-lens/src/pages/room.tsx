@@ -15,7 +15,7 @@ import { useRoomListening } from "@/hooks/use-room-listening";
 import { usePageTitle, getParticipantId, getName, setName, roomColor, timeAgo, setLastContext, stageGuidance, isSimulated, isVoice, isExternal, subAnchor } from "@/lib/bl";
 import { useToast } from "@/hooks/use-toast";
 import { UnlockRoom } from "@/components/room-security";
-import { AccessState, retryPolicy } from "@/lib/auth";
+import { AccessState, retryPolicy, recoveryInterval, terminalAccessError, RecoveryBanner } from "@/lib/auth";
 
 export default function Room() {
   const { code = "", roomId = "" } = useParams();
@@ -24,23 +24,21 @@ export default function Room() {
 
 /** Gate: nothing that touches the microphone, coach or contributions mounts until the server says this login has unlocked the room. */
 function RoomGate({ code, roomId }: { code: string; roomId: string }) {
-  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry: retryPolicy, queryKey: getGetWorkshopQueryKey(code) } });
+  const ws = useGetWorkshop(code, { query: { refetchInterval: recoveryInterval, retry: retryPolicy, queryKey: getGetWorkshopQueryKey(code) } });
   const w = ws.data;
   const idx = w?.rooms.findIndex((r) => r.id === roomId) ?? -1;
   const room = w && idx >= 0 ? w.rooms[idx] : undefined;
   usePageTitle(room ? `${room.name} · ${w!.title}` : "Room", "Listen to the room, ask the coach, keep the notes.");
   if (ws.isLoading) return <Shell><Skel className="h-12 w-64" /><div className="mt-6 grid lg:grid-cols-[1fr_380px] gap-6"><Skel className="h-80" /><Skel className="h-80" /></div></Shell>;
-  if (ws.isError || !w) return <Shell><AccessState error={ws.error} what="this session" onRetry={() => ws.refetch()} /></Shell>;
+  if ((ws.isError && terminalAccessError(ws.error)) || !w) return <Shell><AccessState error={ws.error} what="this session" onRetry={() => ws.refetch()} /></Shell>;
   if (!room) return <Shell><ErrorState title="That room does not exist"><Link href={`/join?code=${w.code}`} className={btnPrimary} data-testid="link-pick-room">Pick a room</Link></ErrorState></Shell>;
   if (room.locked) return <Shell><WorkshopNav w={w} active="rooms" roomId={room.id} /><UnlockRoom w={w} roomId={room.id} roomName={room.name} color={roomColor(idx)} /></Shell>;
-  return <UnlockedRoom code={code} roomId={roomId} />;
+  return <UnlockedRoom code={code} roomId={roomId} w={w} connectionError={ws.error} />;
 }
 
-function UnlockedRoom({ code, roomId }: { code: string; roomId: string }) {
+function UnlockedRoom({ code, roomId,w,connectionError }: { code: string; roomId: string;w:Workshop;connectionError:unknown }) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const ws = useGetWorkshop(code, { query: { refetchInterval: q=>q.state.error?false:3000, retry: retryPolicy, queryKey: getGetWorkshopQueryKey(code) } });
-  const w = ws.data;
   const idx = w?.rooms.findIndex((r) => r.id === roomId) ?? -1;
   const room = w && idx >= 0 ? w.rooms[idx] : undefined;
 
@@ -80,8 +78,6 @@ function UnlockedRoom({ code, roomId }: { code: string; roomId: string }) {
 
   const listening = useRoomListening({ code, roomId, stage: w?.currentStage ?? 0, interventionId: activeTarget ?? undefined, onUpdate: apply });
 
-  if (ws.isLoading) return <Shell><Skel className="h-12 w-64" /><div className="mt-6 grid lg:grid-cols-[1fr_380px] gap-6"><Skel className="h-80" /><Skel className="h-80" /></div></Shell>;
-  if (ws.isError || !w) return <Shell><ErrorState title="Session not found" onRetry={() => ws.refetch()}><Link href="/join" className={btnPrimary}>Back to join</Link></ErrorState></Shell>;
   if (!room) return <Shell><ErrorState title="That room does not exist"><Link href={`/join?code=${w.code}`} className={btnPrimary} data-testid="link-pick-room">Pick a room</Link></ErrorState></Shell>;
 
   const color = roomColor(idx);
@@ -128,6 +124,7 @@ function UnlockedRoom({ code, roomId }: { code: string; roomId: string }) {
   return (
     <Shell>
       <WorkshopNav w={w} active="rooms" roomId={room.id} />
+      <RecoveryBanner error={connectionError}/>
 
       <header className="rise flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">

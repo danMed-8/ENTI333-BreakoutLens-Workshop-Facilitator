@@ -71,6 +71,7 @@ export * from './submission';
 export * from './submissionInput';
 export * from './subscriptionStubInput';
 export * from './subscriptionStubInputStatus';
+export * from './summaryCoverage';
 export * from './synthesis';
 export * from './validationBrief';
 export * from './validationExperiment';

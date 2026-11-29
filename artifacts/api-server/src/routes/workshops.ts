@@ -9,6 +9,7 @@ import {
   DeleteWorkshopParams,DeleteWorkshopBody,
 } from "@workspace/api-zod";
 import { listWorkshops, getWorkshop, saveNewWorkshop, mutateWorkshop, findRoom, HttpError, now, markReportStale,deleteWorkshop } from "../lib/workshop-store";
+import { switchStage } from "../lib/stage-navigation";
 import { createSample } from "../lib/sample";
 import { generateNote, suggestCurveball } from "../lib/ai";
 import { createDemoWorkshop, generateDemoRound, applyDemoRound, demoContext } from "../lib/demo";
@@ -59,15 +60,13 @@ router.delete("/workshops/:code",async(req,res):Promise<void>=>{
 router.patch("/workshops/:code",async(req,res):Promise<void>=>{
   const {code}=GetWorkshopParams.parse(req.params);
   const input=UpdateWorkshopBody.parse(req.body);
-  if(!input.advanceStage&&!input.curveball?.trim()&&input.organizationId===undefined&&input.tags===undefined&&input.status===undefined) throw new HttpError(400,"Choose a stage change, curveball or session metadata to update.");
+  if(input.advanceStage&&input.stageIndex!==undefined)throw new HttpError(400,"Choose either a target stage or advance, not both.");
+  if(!input.advanceStage&&input.stageIndex===undefined&&!input.curveball?.trim()&&input.organizationId===undefined&&input.tags===undefined&&input.status===undefined) throw new HttpError(400,"Choose a stage change, curveball or session metadata to update.");
   const w=await mutateWorkshop(code,w=>{
     if(input.organizationId!==undefined)w.organizationId=input.organizationId;
     if(input.tags!==undefined)w.tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];
     if(input.status!==undefined)w.status=input.status;
-    if(input.advanceStage){
-      if(w.currentStage>=w.stages.length-1) throw new HttpError(409,"The workshop is already at its final stage.");
-      w.currentStage++; markReportStale(w);
-    }
+    switchStage(w,input);
     if(input.curveball?.trim()){w.curveballs.push({content:input.curveball.trim(),createdAt:now()});markReportStale(w);delete w.curveballSuggestion;}
   });
   res.json(GetWorkshopResponse.parse(w));

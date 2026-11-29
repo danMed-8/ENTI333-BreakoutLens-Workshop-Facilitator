@@ -25,7 +25,7 @@ router.post("/organizations/:organizationId/summary",async(req,res):Promise<void
     const org=await getOrganization(organizationId);
     if(org.summary&&!org.summary.stale)return org;
     const workshops=await organizationWorkshops(organizationId);
-    if(!workshops.some(w=>w.rooms.some(r=>r.submissions.length)))throw new HttpError(400,"Add workshop contributions before generating organization knowledge.");
+    if(!workshops.some(w=>w.rooms.some(r=>r.submissions.length)))throw new HttpError(400,"No readable contributions yet. Unlock a source room with its password, or add notes to a room you can access.");
     const summary=await summarizeOrganization(org,workshops);
     return saveOrganizationSummary(organizationId,summary);
   });
