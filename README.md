@@ -2,6 +2,13 @@
 
 BreakoutLens is a voice-enabled workshop companion for university teams, startups, and other groups that need expert-style facilitation without a dedicated moderator. It supports workshops on arbitrary topics, helps breakout rooms challenge ideas, and brings their notes together into a useful summary.
 
+## Authors
+
+Mia M
+Mawi __
+Reef __
+Dan Med
+
 ## What it does
 
 - Create a workshop with a topic, coach persona, two to six breakout rooms, and editable stages.
