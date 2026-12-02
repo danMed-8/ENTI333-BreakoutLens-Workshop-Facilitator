@@ -6,9 +6,9 @@ BreakoutLens is a voice-enabled workshop companion for university teams, startup
 
 Mia M,  
 
-Mawi __,
+Mawi,
 
-Reef __, 
+Reef, 
 
 Dan Med.
 
