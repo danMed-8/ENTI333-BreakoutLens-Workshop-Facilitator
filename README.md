@@ -140,6 +140,10 @@ API request and response shapes are defined in `lib/api-spec/openapi.yaml`. Afte
 
 See [SECURITY.md](SECURITY.md) for implementation boundaries, known limitations, and production-readiness guidance. In particular, organization authorization is enforced by the application; this project does not configure per-organization PostgreSQL row-level security.
 
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
 ## Development notes
 
 - Do not commit `.env` files, API keys, Clerk credentials, cookies, or room passwords.
