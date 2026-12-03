@@ -13,8 +13,9 @@ Reef,
 Dan Med.
 
 ## What is BreakoutLens?
-**BreakoutLens was developed as part of University of Calgary's ENTI333-Generative AI and Prompting Course.
-**Everyone talks in circles, early ideas stall, major assumptions go unchallenged, and by the time the timer runs out, nobody knows what the other tables actually decided. Most breakout workshops share the same hidden flaw: good workshops need a skilled facilitator in the room, and most groups can’t get one.
+**BreakoutLens was developed as part of University of Calgary's ENTI333-Generative AI and Prompting Course.**
+
+Everyone talks in circles, early ideas stall, major assumptions go unchallenged, and by the time the timer runs out, nobody knows what the other tables actually decided. Most breakout workshops share the same hidden flaw: good workshops need a skilled facilitator in the room, and most groups can’t get one.
 
 Existing tools don't close this gap. Digital whiteboards are passive canvases that require manual synthesis. ChatGPT Voice ($20/user/month) is built for individuals, not multi-room workshops, it is reactive (waits to be asked), may be biased towards the speaker, and cannot see what other groups in the room are saying.
 
