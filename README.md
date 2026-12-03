@@ -2,6 +2,13 @@
 
 BreakoutLens is a voice-enabled workshop companion for university teams, startups, and other groups that need expert-style facilitation without a dedicated moderator. It supports workshops on arbitrary topics, helps breakout rooms challenge ideas, and brings their notes together into a useful summary.
 
+Links:
+
+   Website: https://breakout-lens-workshop-facilitator.replit.app/
+
+   LinkedIn Post: https://www.linkedin.com/pulse/breakoutlens-building-ai-coach-every-breakout-room-one-camacho-hgb2c/
+
+   Youtube Video: https://www.youtube.com/watch?v=2Fs71H8AQFA
 ## Authors: 
 
 Mia M,  
