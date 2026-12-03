@@ -12,6 +12,31 @@ Reef,
 
 Dan Med.
 
+## What is BreakoutLens?
+**BreakoutLens was developed as part of University of Calgary's ENTI333-Generative AI and Prompting Course.
+**Everyone talks in circles, early ideas stall, major assumptions go unchallenged, and by the time the timer runs out, nobody knows what the other tables actually decided. Most breakout workshops share the same hidden flaw: good workshops need a skilled facilitator in the room, and most groups can’t get one.
+
+Existing tools don't close this gap. Digital whiteboards are passive canvases that require manual synthesis. ChatGPT Voice ($20/user/month) is built for individuals, not multi-room workshops, it is reactive (waits to be asked), may be biased towards the speaker, and cannot see what other groups in the room are saying.
+
+BreakoutLens is for the teams that feel this pain most. With frictionless join codes and no individual seat barriers for guests, our target users are universities (courses, clubs, design teams, and hackathons) and organizations (companies and nonprofits running planning days and strategy workshops).
+
+## How was it Built?
+
+We built BreakoutLens end-to-end inside Replit as a type safe pnpm monorepo (96% TypeScript), pairing AI assisted development with real production grade software structure:
+
+Frontend (breakout-lens): React, TypeScript, and Tailwind CSS, backed by an auto generated React Query client for clean, reliable data fetching.
+Backend & Database (api-server & db): An Express API connected to PostgreSQL via Drizzle ORM, with every request and response strictly defined in an OpenAPI contract and validated automatically using Zod.
+Authentication & AI Pipeline: Clerk handles verified user accounts and invitation based organizations, while OpenAI powers room transcription, live coaching, cross room Lens analysis, and summary generation complete with a deterministic fallback for analysis flows when no AI provider is configured.
+
+4 Main Steps in Development:
+1. No Login MVP & Core Workshop Loop First: We started with a focused prompt asking Replit to scaffold a full stack MVP with "no complex login system required - use a simple Facilitator mode and a Room Join Code flow for participants."
+   
+2. Engineering Anti Sycophancy into the Coach Persona: Standard LLMs tend to be overly polite and agreeable. We engineered our Coach Persona prompts to explicitly separate verified facts from untested assumptions and push back constructively. 
+
+3. Evolving from No Login to Multi-Org Security & Prompt-Injection Defenses: After our prototype review showed that real student teams and organizations needed persistent workspaces and private rooms, we pivoted from that initial no login MVP to full Clerk authentication, invitation-based organizations, and salted-hash room passwords (resettable anytime to revoke access).
+
+4. Debugging with Targeted Prompts: As we tested the app ourselves, we found bugs that a single prompt couldn't fix. Instead of asking Replit to "fix everything," we listed each issue separately, asked it to explain the root cause before changing any code, and had it check for code that never terminates, the likely cause of sessions failing over time.
+
 ## What it does
 
 - Create a workshop with a topic, coach persona, two to six breakout rooms, and editable stages.
